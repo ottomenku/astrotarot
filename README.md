@@ -1,6 +1,8 @@
 # Tarot
 
-Minimal Laravel 12 app with bilingual UI, role-based users, templates, and Swiss Ephemeris positions.
+Minimal Laravel 12 app with a Hungarian and English UI, role-based users, question-matched tarot spreads, and Swiss Ephemeris positions.
+
+The application-specific map is in `docs/alkalmazas.md`.
 
 > Laravel 13 needs PHP 8.3+. This machine has PHP 8.2 (XAMPP), so the project uses Laravel 12.
 

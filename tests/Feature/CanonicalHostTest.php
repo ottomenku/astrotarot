@@ -44,6 +44,6 @@ class CanonicalHostTest extends TestCase
     public function test_unsafe_methods_are_not_redirected(): void
     {
         $this->postJson('https://www.astrotarot.hu/reading', [])
-            ->assertUnauthorized();
+            ->assertStatus(422);
     }
 }

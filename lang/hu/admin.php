@@ -119,7 +119,7 @@ return [
     'settings' => [
         'title' => 'Beállítások',
         'min_question_chars' => 'Minimum kérdés hossz (karakter)',
-        'min_question_chars_hint' => 'Ennyi karakter kell a kérdésmezőben az első lap választásához és az LLM küldéshez.',
+        'min_question_chars_hint' => 'A kérdés üresen is elküldhető, ezért ez a hossz már nem korlátozza a küldést. Üres kérdésnél nincs kategorizálás: a kategória és a dimenzió N/A.',
         'save' => 'Mentés',
         'saved' => 'Beállítások mentve.',
         'paid_features' => 'Fizetős funkciók',

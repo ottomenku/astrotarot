@@ -71,8 +71,8 @@ class TarotReadingService
         $requestedModel = $this->openAI->selectedModel();
         $overridePrompt = trim((string) ($payload['system_prompt'] ?? ''));
 
-        if ($question === '' || $cards === [] || count($cards) > 49) {
-            throw new RuntimeException('A reading requires a question and 1–49 cards.');
+        if ($cards === [] || count($cards) > 49) {
+            throw new RuntimeException('A reading requires 1–49 cards.');
         }
 
         if (! in_array($mode, [self::MODE_INITIAL, self::MODE_REFINE], true) && $previousReading === '') {
@@ -85,29 +85,30 @@ class TarotReadingService
         $game = isset($payload['game_id']) ? Game::query()->find((int) $payload['game_id']) : null;
         $session = $this->session($payload, $reader, $locale, $question, $cards);
         $continuing = $mode !== self::MODE_INITIAL && $session->turns()->exists();
-        $classified = $mode === self::MODE_INITIAL && filled($session->category);
+        $manualSpread = (bool) $session->spread_chosen;
+        $classified = $mode === self::MODE_INITIAL && (filled($session->category) || $manualSpread);
+        $category = $manualSpread ? '' : (string) ($session->category ?? '');
+        $dimension = $manualSpread ? '' : (string) ($session->dimension ?? '');
         $classifiedSky = $classified
             ? $this->classifiedSky->block(
                 $locale,
                 $game,
                 $reader,
                 $payload,
-                (string) ($session->category ?? ''),
-                (string) ($session->dimension ?? ''),
+                $category,
+                $dimension,
             )
             : '';
 
-        $plainThread = filled($session->category);
-        $category = (string) ($session->category ?? '');
-        $dimension = (string) ($session->dimension ?? '');
+        $plainThread = filled($session->category) || $manualSpread;
         $useAgent = ! $plainThread && $this->agents->enabled() && ! ($continuing && ! filled($session->llm_session_id));
         $userPrompt = $mode === self::MODE_REFINE
             ? $this->refineMessage($locale, $payload, $reader)
             : ($continuing
                 ? $this->turnMessage($locale, $mode, $followUp, $previousReading)
                 : ($useAgent
-                    ? $this->variableMessage($locale, $question, $cards, $astro, $spreadPrompt, $reader, $game, $mode, $followUp, $previousReading, $category, $dimension)
-                    : $this->openingMessage($locale, $question, $cards, $astro, $spreadPrompt, $reader, $game, $mode, $followUp, $previousReading, $classifiedSky, $classified, $category, $dimension)));
+                    ? $this->variableMessage($locale, $question, $cards, $astro, $spreadPrompt, $reader, $game, $mode, $followUp, $previousReading, $category, $dimension, $manualSpread)
+                    : $this->openingMessage($locale, $question, $cards, $astro, $spreadPrompt, $reader, $game, $mode, $followUp, $previousReading, $classifiedSky, $classified, $category, $dimension, $manualSpread)));
         $agentExtra = $useAgent
             ? $this->agentSessionInstructions($locale, $spreadPrompt, $cards)
             : '';
@@ -450,6 +451,10 @@ class TarotReadingService
 
     private function shouldUseAgent(ReadingSession $session): bool
     {
+        if ($session->spread_chosen) {
+            return false;
+        }
+
         if (filled($session->category) && $session->category !== Game::SPREAD_NA) {
             return false;
         }
@@ -511,6 +516,7 @@ class TarotReadingService
         bool $classified = false,
         string $category = '',
         string $dimension = '',
+        bool $useGameLists = false,
     ): string {
         $baseHeader = $locale === 'en' ? '## BASE' : '## ALAPPROMPT';
         $spreadHeader = $locale === 'en' ? '## SPREAD' : '## KIRAKASPROMPT';
@@ -531,7 +537,7 @@ class TarotReadingService
             $locale === 'en' ? 'Drawn cards:' : 'Húzott lapok:',
             $this->formatCards($locale, $cards, $classified),
             '',
-            $this->spreadTypeBlock($locale, $game, $category, $dimension),
+            $this->spreadTypeBlock($locale, $game, $category, $dimension, $useGameLists),
             $mode === self::MODE_INITIAL
                 ? ($classified
                     ? ($classifiedSky !== ''
@@ -574,6 +580,7 @@ class TarotReadingService
         string $previousReading,
         string $category = '',
         string $dimension = '',
+        bool $useGameLists = false,
     ): string {
         $spreadHeader = $locale === 'en' ? '## SPREAD' : '## KIRAKASPROMPT';
         $dataHeader = $locale === 'en' ? '## SPREAD_DATA' : '## KIRAKAS';
@@ -589,7 +596,7 @@ class TarotReadingService
             $locale === 'en' ? 'Drawn cards:' : 'Húzott lapok:',
             $this->formatCards($locale, $cards),
             '',
-            $this->spreadTypeBlock($locale, $game, $category, $dimension),
+            $this->spreadTypeBlock($locale, $game, $category, $dimension, $useGameLists),
             $mode === self::MODE_INITIAL
                 ? $this->firstRoundNote($locale)
                 : $this->astrologyBlock($locale, $astro, $reader, $game),
@@ -610,7 +617,11 @@ class TarotReadingService
     {
         $lines = [];
         $lines[] = $locale === 'en' ? 'Question:' : 'Kérdés:';
-        $lines[] = $question;
+        $lines[] = $question !== ''
+            ? $question
+            : ($locale === 'en'
+                ? 'None. Give a general reading from the drawn cards.'
+                : 'Nincs. Általános kifejtés a húzott lapokból.');
 
         if ($reader?->birth_at !== null) {
             $local = $reader->birth_at->copy()->timezone('Europe/Budapest');
@@ -733,91 +744,6 @@ class TarotReadingService
         return $en
             ? 'Write the first reading for this question.'
             : 'Írd meg ennek a kérdésnek az első olvasatát.';
-    }
-
-    /**
-     * Detect keyboard mash / nonsense character strings posing as a question.
-     */
-    public function looksMeaningless(string $question): bool
-    {
-        $q = trim($question);
-        if ($q === '') {
-            return false;
-        }
-
-        $compact = preg_replace('/\s+/u', '', $q) ?? '';
-        if (mb_strlen($compact) < 8) {
-            return false;
-        }
-
-        $letters = preg_replace('/[^\p{L}]/u', '', $q) ?? '';
-        $letterLen = mb_strlen($letters);
-
-        if ($letterLen < 6) {
-            return true;
-        }
-
-        $vowelMatches = preg_match_all('/[aeiouyáéíóöőúüűAEIOUYÁÉÍÓÖŐÚÜŰ]/u', $letters);
-        $vowelCount = is_int($vowelMatches) ? $vowelMatches : 0;
-        $vowelRatio = $vowelCount / $letterLen;
-
-        $chars = preg_split('//u', mb_strtolower($letters), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $unique = count(array_unique($chars));
-
-        $words = preg_split('/\s+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $wordCount = count($words);
-
-        if ($letterLen >= 10 && $vowelRatio < 0.18) {
-            return true;
-        }
-
-        if ($letterLen >= 12 && $unique <= 4) {
-            return true;
-        }
-
-        // Long consonant runs are typical of keyboard mash, rare in normal questions.
-        if ($letterLen >= 10 && preg_match('/[bcdfghjklmnpqrstvwxzBCDFGHJKLMNPQRSTVWXZ]{4,}/u', $letters) === 1) {
-            return true;
-        }
-
-        if ($wordCount === 1 && $letterLen >= 12 && $vowelRatio < 0.28) {
-            return true;
-        }
-
-        if ($wordCount === 1 && $letterLen >= 14 && $this->looksLikeKeyboardWalk($letters)) {
-            return true;
-        }
-
-        return false;
-    }
-
-    private function looksLikeKeyboardWalk(string $letters): bool
-    {
-        $lower = mb_strtolower($letters);
-        $rows = [
-            'qwertyuiop',
-            'asdfghjkl',
-            'zxcvbnm',
-            'poiuytrewq',
-            'lkjhgfdsa',
-            'mnbvcxz',
-        ];
-
-        foreach ($rows as $row) {
-            if (mb_strpos($row.$row, $lower) !== false || mb_strpos($lower, $row) !== false) {
-                return true;
-            }
-            // Any 5+ character substring that sits on one keyboard row.
-            $len = mb_strlen($lower);
-            for ($i = 0; $i <= $len - 5; $i++) {
-                $chunk = mb_substr($lower, $i, 5);
-                if (mb_strpos($row, $chunk) !== false || mb_strpos(strrev($row), $chunk) !== false) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     /**
@@ -982,12 +908,12 @@ class TarotReadingService
         ],
     ];
 
-    private function spreadTypeBlock(string $locale, ?Game $game, string $category = '', string $dimension = ''): string
+    private function spreadTypeBlock(string $locale, ?Game $game, string $category = '', string $dimension = '', bool $useGameLists = false): string
     {
         $locale = $locale === 'en' ? 'en' : 'hu';
         $category = trim($category);
         $dimension = trim($dimension);
-        if ($category !== '') {
+        if ($category !== '' && ! $useGameLists) {
             $gloss = self::CATEGORY_GLOSS[$locale][$category] ?? $category;
             $lines = [
                 $locale === 'en'
@@ -1024,6 +950,22 @@ class TarotReadingService
             $lines[] = $locale === 'en'
                 ? "Dimension: {$list}. Keep the reading inside one of these."
                 : "Dimenzió: {$list}. A kifejtés ezek egyike maradjon.";
+        }
+
+        if ($useGameLists) {
+            $lines[] = $locale === 'en'
+                ? 'Shape the answer to this spread. Its category and dimensions are already set.'
+                : 'A választ ehhez a kirakáshoz igazítsd. A kategória és a dimenziók a kirakás sajátjai.';
+            foreach ($types as $code) {
+                if ($code === Game::SPREAD_NA) {
+                    continue;
+                }
+                $answer = $this->settings->categoryAnswerBlock($locale, $code);
+                if ($answer !== '') {
+                    $lines[] = '';
+                    $lines[] = $answer;
+                }
+            }
         }
 
         return implode("\n", $lines);

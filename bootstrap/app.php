@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\ApplyViewAs;
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\PresentViewAs;
 use App\Http\Middleware\EnsureFeatureAccess;
 use App\Http\Middleware\EnsurePaidFeatures;
 use App\Http\Middleware\EnsureSiteOpen;
@@ -28,6 +30,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'paid' => EnsurePaidFeatures::class,
         ]);
 
+        $middleware->prependToPriorityList(
+            \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            ApplyViewAs::class,
+        );
+        $middleware->appendToPriorityList(
+            \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            PresentViewAs::class,
+        );
+
         $middleware->web(
             prepend: [
                 RedirectToCanonicalHost::class,
@@ -36,6 +47,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 ResetLlmTranscript::class,
                 SetLocale::class,
                 EnsureUserNotBanned::class,
+                ApplyViewAs::class,
+                PresentViewAs::class,
                 EnsureSiteOpen::class,
                 RestrictGuestsWhenRegistrationClosed::class,
             ],

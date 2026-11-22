@@ -37,15 +37,14 @@ class ReadingController extends Controller
 
         $user = $request->user();
 
-        $minChars = $settings->minQuestionChars();
         $game = Game::query()->find($request->input('game_id'));
         $hasQuestion = $game?->has_question ?? true;
+        $adapt = $request->boolean('adapt');
         $slotCount = $game?->rules()->count() ?: null;
 
         $data = $request->validate([
-            'question' => $hasQuestion
-                ? ['required', 'string', 'min:'.$minChars, 'max:280']
-                : ['nullable', 'string', 'max:280'],
+            'question' => ['nullable', 'string', 'max:280'],
+            'adapt' => ['nullable', 'boolean'],
             'locale' => ['nullable', 'string', 'in:hu,en'],
             'mode' => ['nullable', 'string', 'in:initial,clarify,expand,refine'],
             'refine' => ['nullable', 'array'],
@@ -80,7 +79,7 @@ class ReadingController extends Controller
             'follow_up' => ['nullable', 'string', 'max:500'],
             'astro' => ['nullable', 'array'],
             'game_id' => ['nullable', 'integer', 'exists:games,id'],
-            'cards' => $slotCount
+            'cards' => ($slotCount && ! $adapt)
                 ? ['required', 'array', 'size:'.$slotCount]
                 : ['required', 'array', 'min:1', 'max:49'],
             'cards.*.figure_id' => ['required', 'string', 'max:64'],

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Services\AppSettings;
 use Closure;
 use Illuminate\Http\Request;
@@ -16,6 +17,10 @@ class RestrictGuestsWhenRegistrationClosed
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if ($request->attributes->get('real_admin') instanceof User) {
+            return $next($request);
+        }
+
         if ($this->settings->registrationEnabled() || $request->user()) {
             return $next($request);
         }

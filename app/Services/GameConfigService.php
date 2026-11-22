@@ -183,6 +183,11 @@ class GameConfigService
                     'id' => $game->id,
                     'name_hu' => (string) $game->name_hu,
                     'name_en' => (string) $game->name_en,
+                    'description_hu' => (string) $game->description_hu,
+                    'description_en' => (string) $game->description_en,
+                    'icon' => $game->iconUrl(),
+                    'spread_types' => is_array($game->spread_types) ? array_values($game->spread_types) : [],
+                    'spread_dimensions' => is_array($game->spread_dimensions) ? array_values($game->spread_dimensions) : [],
                     'slot_count' => $game->rules->count(),
                     'types' => $types,
                 ];

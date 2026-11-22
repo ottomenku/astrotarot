@@ -6,6 +6,7 @@
   const localeSwitchUrl = root.dataset.localeSwitchUrl;
   const readingUrl = root.dataset.readingUrl;
   const classifyUrl = root.dataset.classifyUrl || '';
+  const chooseSpreadUrl = root.dataset.chooseSpreadUrl || '';
   const birthProfileUrl = root.dataset.birthProfileUrl || '';
   const feedbackUrl = root.dataset.readingFeedbackUrl || '';
   const exportPdfUrl = root.dataset.exportPdfUrl || '';
@@ -19,7 +20,6 @@
     featureAccess = {};
   }
   const creditsPackagesUrl = root.dataset.creditsPackagesUrl || '/credits';
-  const minQuestionChars = Math.max(1, Number.parseInt(root.dataset.minQuestionChars || '10', 10) || 10);
   const llmEnabled = root.dataset.llmEnabled !== '0';
   const isAuthenticated = root.dataset.authenticated === '1';
   const guestStorageKey = 'astrotarot-guest';
@@ -182,9 +182,20 @@
       answerClarify: 'Pontosítás',
       answerExpand: 'Bővebb kifejtés',
       sourcePrefix: 'Forrás',
-      questionHeading: 'Tedd fel a kérdésed, amire választ szeretnél kapni. Minél pontosabban leírod, annál pontosabb választ fogsz kapni.',
+      questionHeading: 'Tedd fel a kérdésed, amire választ szeretnél kapni. Minél pontosabban leírod, annál pontosabb választ fogsz kapni. Ha üresen hagyod, csak egy általános kifejtést fogsz kapni.',
       questionClose: 'Bezárás',
       questionSend: 'Küldés',
+      spreadPick: 'Kirakás választása',
+      spreadPickerTitle: 'Válassz kirakást',
+      spreadPickWorking: 'A kirakás beállítása…',
+      categoryBinary: 'Eldöntendő',
+      categoryChoice: 'Választás',
+      categoryTiming: 'Időzítés',
+      categoryExploratory: 'Elemzés',
+      categoryForecast: 'Előrejelzés',
+      categoryAnalysis: 'Személyiség',
+      categoryRelation: 'Kapcsolat',
+      categoryGeneral: 'Általános',
       questionWorking: 'A kérdés besorolása folyamatban…',
       questionUnclear: 'A kérdés így nem értelmezhető. Fogalmazd át pontosabban.',
       questionUnmatched: 'Ehhez a kérdéshez most nincs megfelelő kirakás.',
@@ -211,6 +222,12 @@
       consentNeedName: 'A név hiányzik.',
       slotCoachKicker: 'Most ezt a lapot húzd',
       helperCaption: 'Égi segítő',
+      cardLabel: ':n. kártya',
+      scrollLeft: 'Balra görgetés',
+      scrollRight: 'Jobbra görgetés',
+      brandHome: 'AstroTarot kezdőlap',
+      brandMark: 'Égi Orákulum + Tarot',
+      close: 'Bezárás',
     },
     en: {
       navLabel: 'Open navigation',
@@ -300,9 +317,20 @@
       answerClarify: 'Clarification',
       answerExpand: 'Deeper reading',
       sourcePrefix: 'Source',
-      questionHeading: 'Ask the question you want answered. The more precisely you describe it, the more precise the answer will be.',
+      questionHeading: 'Ask the question you want answered. The more precisely you describe it, the more precise the answer will be. If you leave it empty, you will only get a general reading.',
       questionClose: 'Close',
       questionSend: 'Send',
+      spreadPick: 'Choose a spread',
+      spreadPickerTitle: 'Choose a spread',
+      spreadPickWorking: 'Setting the spread…',
+      categoryBinary: 'Yes or no',
+      categoryChoice: 'Choice',
+      categoryTiming: 'Timing',
+      categoryExploratory: 'Exploration',
+      categoryForecast: 'Forecast',
+      categoryAnalysis: 'Personality',
+      categoryRelation: 'Relationship',
+      categoryGeneral: 'General',
       questionWorking: 'Classifying the question…',
       questionUnclear: 'This question cannot be interpreted. Please rephrase it more precisely.',
       questionUnmatched: 'No spread matches this question right now.',
@@ -329,6 +357,12 @@
       consentNeedName: 'The name is missing.',
       slotCoachKicker: 'Draw this card now',
       helperCaption: 'Celestial helper',
+      cardLabel: 'Card :n',
+      scrollLeft: 'Scroll left',
+      scrollRight: 'Scroll right',
+      brandHome: 'AstroTarot home',
+      brandMark: 'Celestial Oracle + Tarot',
+      close: 'Close',
     },
   };
 
@@ -372,6 +406,7 @@
     gameDescription: root.querySelector('[data-game-description]'),
     spreadKicker: root.querySelector('[data-spread-kicker]'),
     spreadSummary: root.querySelector('[data-spread-summary]'),
+    spreadBlurb: root.querySelector('[data-spread-blurb]'),
     spreadOpen: root.querySelector('[data-spread-open]'),
     spreadPanel: root.querySelector('[data-spread-panel]'),
     spreadGame: root.querySelector('[data-spread-game]'),
@@ -383,7 +418,11 @@
     questionForm: root.querySelector('[data-question-form]'),
     questionNote: root.querySelector('[data-question-note]'),
     questionSend: root.querySelector('[data-question-send]'),
+    questionPick: root.querySelector('[data-question-pick]'),
     questionClose: root.querySelector('[data-question-close]'),
+    spreadPicker: root.querySelector('[data-spread-picker]'),
+    spreadPickerList: root.querySelector('[data-spread-picker-list]'),
+    spreadPickerClose: root.querySelector('[data-spread-picker-close]'),
     consentModal: root.querySelector('[data-consent-modal]'),
     consentAsk: root.querySelector('[data-consent-ask]'),
     consentLead: root.querySelector('[data-consent-lead]'),
@@ -426,6 +465,7 @@
     readingFollowupLabel: root.querySelector('[data-reading-followup-label]'),
     readingFollowupInput: root.querySelector('[data-reading-followup-input]'),
     readingFollowupSend: root.querySelector('[data-reading-followup-send]'),
+    readingFollowupPick: root.querySelector('[data-reading-followup-pick]'),
     readingFollowupExpand: root.querySelector('[data-reading-followup-expand]'),
     readingFeedback: root.querySelector('[data-reading-feedback]'),
     feedbackRating: root.querySelector('[data-feedback-rating]'),
@@ -465,7 +505,11 @@
   let activeReading = null;
   let pendingOffer = null;
   let lockedQuestion = '';
+  let questionIsLocked = false;
   let readingSessionId = '';
+  let readingCategory = '';
+  let pendingSpreadAction = 'draw';
+  let choosingSpread = false;
   let drawReady = false;
   let skyChoice = { user: null, relation: null };
   let consentNeeds = { user: false, relation: false, hasUser: false, profiles: [] };
@@ -478,10 +522,6 @@
 
   function t() {
     return copy[language];
-  }
-
-  function needQuestionMessage() {
-    return t().messageNeedQuestion.replace('{n}', String(minQuestionChars));
   }
 
   function randomVariant() {
@@ -1040,6 +1080,16 @@
     const hint = drawSequence().map((item) => slotTitle(item.index)).filter(Boolean).join(' → ') || text.hint;
     if (els.menuButton) els.menuButton.setAttribute('aria-label', text.navLabel);
     if (els.questionClose) els.questionClose.setAttribute('aria-label', text.questionClose);
+    root.querySelectorAll('[data-aria="close"]').forEach((node) => {
+      node.setAttribute('aria-label', text.close);
+    });
+    root.querySelector('[data-scroll-left]')?.setAttribute('aria-label', text.scrollLeft);
+    root.querySelector('[data-scroll-right]')?.setAttribute('aria-label', text.scrollRight);
+    root.querySelector('.brand')?.setAttribute('aria-label', text.brandHome);
+    root.querySelectorAll('.deck-card').forEach((button) => {
+      const index = Number.parseInt(button.dataset.backIndex || '0', 10) || 0;
+      button.setAttribute('aria-label', text.cardLabel.replace(':n', String(index + 1).padStart(2, '0')));
+    });
     const spreadName = language === 'en'
       ? (gameConfig.name_en || gameConfig.name || '')
       : (gameConfig.name_hu || gameConfig.name || '');
@@ -1053,7 +1103,15 @@
         ? text.spreadSummary.replace(':name', spreadName).replace(':count', String(SLOT_COUNT))
         : text.pickCard;
     }
+    if (els.spreadBlurb) {
+      const blurb = spreadKnown ? gameDescription().trim() : '';
+      const showBlurb = blurb !== '' && blurb !== text.title;
+      els.spreadBlurb.hidden = !showBlurb;
+      els.spreadBlurb.textContent = showBlurb ? blurb : '';
+    }
     if (els.spreadOpen) els.spreadOpen.textContent = text.spreadChange;
+    if (els.readingFollowupPick) els.readingFollowupPick.hidden = readingCategory !== 'N/A';
+    if (els.spreadPicker && !els.spreadPicker.hidden) renderSpreadPicker();
     root.querySelectorAll('[data-copy]').forEach((node) => {
       const key = node.dataset.copy || '';
       if (text[key]) node.textContent = text[key];
@@ -1107,7 +1165,7 @@
     if (els.shareFacebook) els.shareFacebook.setAttribute('title', text.shareFacebook);
     if (els.counter) els.counter.innerHTML = `<b>${selected.length}</b>/${SLOT_COUNT} ${text.selected}`;
     updateDrawPrompt();
-    if (els.askedQuestion && lockedQuestion) {
+    if (els.askedQuestion && questionIsLocked && lockedQuestion) {
       els.askedQuestion.textContent = lockedQuestion;
     }
     renderChosen();
@@ -1167,7 +1225,7 @@
       button.className = 'deck-card';
       button.setAttribute('role', 'listitem');
       button.setAttribute('aria-pressed', 'false');
-      button.setAttribute('aria-label', `${String(index + 1).padStart(2, '0')}. kártya`);
+      button.setAttribute('aria-label', t().cardLabel.replace(':n', String(index + 1).padStart(2, '0')));
       button.dataset.backIndex = String(index);
       button.innerHTML = `<img src="${backSrc}" alt="" draggable="false" decoding="async">`;
       button.addEventListener('click', () => toggleBack(index));
@@ -1180,7 +1238,6 @@
 
   function renderChosen() {
     if (!els.chosen) return;
-    const text = t();
     const maxPlaces = groupedRows().reduce((max, group) => Math.max(max, group.items.length), 1);
     els.chosen.innerHTML = '';
     els.chosen.className = 'chosen-grid';
@@ -1200,14 +1257,9 @@
 
         if (!draw) {
           article.innerHTML = `
-          <h3 class="slot-title">${escapeHtml(slotTitle(index))}</h3>
-          <p class="polarity-label is-light">—</p>
-          <div class="card-art placeholder-art">
-            <img class="card-back" src="${cardBackSrc(deckKey, slot)}" alt="" decoding="async">
-            <span class="roman">${roman(drawOrderOf(index))}</span>
-          </div>
-          <div class="card-caption">
-            <h3>${escapeHtml(text.waiting)}</h3>
+          <div class="card-art placeholder-art is-slot-face">
+            <p class="slot-face-name">${escapeHtml(slotTitle(index))}</p>
+            <p class="slot-face-text">${escapeHtml(slotDescription(index))}</p>
           </div>
         `;
         } else {
@@ -1251,16 +1303,17 @@
     const complete = selected.length === SLOT_COUNT;
     root.classList.toggle('is-complete', complete);
 
-    if (complete && !lockedQuestion) {
+    if (complete && !questionIsLocked) {
       lockedQuestion = questionText();
+      questionIsLocked = true;
     }
 
     if (els.resultHeader) {
       els.resultHeader.hidden = !complete;
     }
     if (els.askedQuestion) {
-      const shown = hasQuestion && (lockedQuestion || questionText());
-      els.askedQuestion.textContent = lockedQuestion || questionText();
+      const shown = hasQuestion && questionText() !== '';
+      els.askedQuestion.textContent = questionText();
       els.askedQuestion.hidden = !shown;
     }
     els.resetButtons?.forEach((button) => {
@@ -1409,12 +1462,6 @@
       return;
     }
 
-    if (hasQuestion && selected.length === 0 && questionText().length < minQuestionChars) {
-      els.question?.focus();
-      showToast(needQuestionMessage(), false);
-      return;
-    }
-
     const deck = currentDeck();
     if (!deck) return;
 
@@ -1476,7 +1523,10 @@
     lastReadingKey = '';
     activeReading = null;
     lockedQuestion = '';
+    questionIsLocked = false;
     readingSessionId = '';
+    readingCategory = '';
+    pendingSpreadAction = 'draw';
     drawReady = false;
     skyChoice = { user: null, relation: null };
     els.deckWrap?.classList.add('is-locked');
@@ -1505,7 +1555,7 @@
   }
 
   function questionText() {
-    if (lockedQuestion) return lockedQuestion;
+    if (questionIsLocked) return lockedQuestion;
     return (els.question?.value || '').trim();
   }
 
@@ -1939,7 +1989,7 @@
     };
   }
 
-  async function requestReading({ mode = 'initial', followUp = '', refine = null } = {}) {
+  async function requestReading({ mode = 'initial', followUp = '', refine = null, adapt = false } = {}) {
     if (!readingUrl || selected.length !== SLOT_COUNT) return;
 
     const feature = featureState(readingFeatureKey(mode));
@@ -1957,12 +2007,6 @@
     const question = hasQuestion
       ? questionText()
       : (language === 'en' ? 'No question for this game.' : 'Ehhez a játékhoz nincs kérdés.');
-    if (hasQuestion && question.length < minQuestionChars) {
-      showToast(needQuestionMessage(), false);
-      els.question?.focus();
-      return;
-    }
-
     if (!llmEnabled) {
       showToast(t().messageLlmDisabled, false);
       if (mode === 'initial') settlePendingAsRandom();
@@ -2010,6 +2054,7 @@
           cards,
           astro: readingAstroPayload(),
           refine: mode === 'refine' ? refine : undefined,
+          adapt: adapt || undefined,
         }),
       });
 
@@ -2261,6 +2306,17 @@
       event.preventDefault();
       submitQuestion();
     });
+    els.questionPick?.addEventListener('click', () => openSpreadPicker('draw'));
+    els.readingFollowupPick?.addEventListener('click', () => openSpreadPicker('reshape'));
+    els.spreadPickerClose?.addEventListener('click', closeSpreadPicker);
+    els.spreadPicker?.addEventListener('click', (event) => {
+      if (event.target === els.spreadPicker) closeSpreadPicker();
+    });
+    els.spreadPickerList?.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-spread-id]');
+      if (!button) return;
+      chooseSpread(Number(button.dataset.spreadId));
+    });
     els.questionClose?.addEventListener('click', () => closeQuestion());
     els.questionModal?.addEventListener('click', (event) => {
       if (event.target === els.questionModal) closeQuestion();
@@ -2300,6 +2356,16 @@
   function showConsentNote(message) {
     if (!els.consentNote) return;
     els.consentNote.textContent = message || '';
+  }
+
+  function finishSpreadEntry() {
+    if (pendingSpreadAction === 'reshape') {
+      pendingSpreadAction = 'draw';
+      lastReadingKey = '';
+      requestReading({ mode: 'initial', adapt: true });
+      return;
+    }
+    startDraw();
   }
 
   function startDraw() {
@@ -2405,13 +2471,13 @@
 
   function declineConsent() {
     skyChoice = { user: null, relation: null };
-    startDraw();
+    finishSpreadEntry();
   }
 
   function acceptConsent() {
     if (consentNeeds.hasUser && consentNeeds.user && !consentNeeds.relation) {
       skyChoice = { user: { source: 'self' }, relation: null };
-      startDraw();
+      finishSpreadEntry();
       return;
     }
     if (els.consentAsk) els.consentAsk.hidden = true;
@@ -2473,19 +2539,144 @@
       }
 
       skyChoice = { user, relation };
-      startDraw();
+      finishSpreadEntry();
     } catch (error) {
       showConsentNote(error?.message || t().questionFailed);
     }
   }
 
+  const spreadCategoryOrder = ['BINARY', 'CHOICE', 'TIMING', 'EXPLORATORY', 'FORECAST', 'ANALYSIS', 'RELATION', 'N/A'];
+
+  function spreadCategoryLabel(code) {
+    const labels = {
+      BINARY: t().categoryBinary,
+      CHOICE: t().categoryChoice,
+      TIMING: t().categoryTiming,
+      EXPLORATORY: t().categoryExploratory,
+      FORECAST: t().categoryForecast,
+      ANALYSIS: t().categoryAnalysis,
+      RELATION: t().categoryRelation,
+      'N/A': t().categoryGeneral,
+    };
+    return labels[code] || code;
+  }
+
+  function escapeHtml(value) {
+    return String(value || '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[char]));
+  }
+
+  function renderSpreadPicker() {
+    if (!els.spreadPickerList) return;
+    const games = Array.isArray(gameConfig.choices?.games) ? gameConfig.choices.games : [];
+    const groups = new Map(spreadCategoryOrder.map((code) => [code, []]));
+    games.forEach((game) => {
+      const types = (Array.isArray(game.spread_types) ? game.spread_types : []).filter((code) => code && code !== 'N/A');
+      const target = types.length ? types : ['N/A'];
+      target.forEach((code) => {
+        if (!groups.has(code)) groups.set(code, []);
+        groups.get(code).push(game);
+      });
+    });
+    const html = [];
+    groups.forEach((items, code) => {
+      if (!items.length) return;
+      html.push(`<section class="spread-pick-group"><h3>${escapeHtml(spreadCategoryLabel(code))}</h3>`);
+      items.forEach((game) => {
+        const name = language === 'en' ? (game.name_en || game.name_hu) : (game.name_hu || game.name_en);
+        const description = language === 'en'
+          ? (game.description_en || game.description_hu || '')
+          : (game.description_hu || game.description_en || '');
+        const image = game.icon
+          ? `<img src="${escapeHtml(game.icon)}" alt="">`
+          : '';
+        html.push(
+          `<button type="button" class="spread-pick-item" data-spread-id="${Number(game.id)}">${image}<strong>${escapeHtml(name)}</strong><span>${escapeHtml(description)}</span></button>`,
+        );
+      });
+      html.push('</section>');
+    });
+    els.spreadPickerList.innerHTML = html.join('');
+  }
+
+  function openSpreadPicker(action) {
+    pendingSpreadAction = action === 'reshape' ? 'reshape' : 'draw';
+    renderSpreadPicker();
+    if (els.spreadPicker) els.spreadPicker.hidden = false;
+  }
+
+  function closeSpreadPicker() {
+    if (els.spreadPicker) els.spreadPicker.hidden = true;
+  }
+
+  async function chooseSpread(pickedId) {
+    if (!chooseSpreadUrl || !pickedId || choosingSpread) return;
+    choosingSpread = true;
+    const question = questionText();
+    const reshaping = pendingSpreadAction === 'reshape' && selected.length > 0;
+    showQuestionNote(t().spreadPickWorking);
+    try {
+      const response = await fetch(chooseSpreadUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: jsonHeaders(),
+        body: JSON.stringify({
+          game_id: pickedId,
+          question,
+          locale: language,
+          session_id: readingSessionId || undefined,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.status !== 'ready' || !data.game) {
+        throw new Error(jsonErrorMessage(data, t().questionFailed));
+      }
+      readingSessionId = data.session_id || readingSessionId;
+      lockedQuestion = question;
+      questionIsLocked = true;
+      closeSpreadPicker();
+      showQuestionNote('');
+      if (reshaping) {
+        gameId = data.game.id || pickedId;
+        gameConfig = {
+          ...gameConfig,
+          name: data.game.name,
+          name_hu: data.game.name_hu,
+          name_en: data.game.name_en,
+          description: data.game.description,
+          description_hu: data.game.description_hu,
+          description_en: data.game.description_en,
+        };
+        applyCopy();
+        if (data.needs_user || data.needs_relation) {
+          pendingSpreadAction = 'reshape';
+          openConsent(data);
+        } else {
+          finishSpreadEntry();
+        }
+        return;
+      }
+      if (els.questionModal) els.questionModal.hidden = true;
+      await applyMatchedGame(data.game);
+      pendingSpreadAction = 'draw';
+      if (data.needs_user || data.needs_relation) {
+        openConsent(data);
+      } else {
+        skyChoice = { user: null, relation: null };
+        startDraw();
+      }
+    } catch (error) {
+      const message = error?.message || t().questionFailed;
+      if (reshaping) showToast(message, false);
+      else showQuestionNote(message);
+    } finally {
+      choosingSpread = false;
+    }
+  }
+
   async function submitQuestion() {
     const question = (els.question?.value || '').trim();
-    if (question.length < minQuestionChars) {
-      showQuestionNote(t().drawNeedQuestion.replace('{n}', String(minQuestionChars)));
-      els.question?.focus();
-      return;
-    }
     if (!classifyUrl) {
       showQuestionNote(t().questionFailed);
       return;
@@ -2515,7 +2706,9 @@
         throw new Error(t().questionFailed);
       }
       readingSessionId = data.session_id || '';
+      readingCategory = String(data.category || '');
       lockedQuestion = question;
+      questionIsLocked = true;
       await applyMatchedGame(data.game);
       if (data.needs_user || data.needs_relation) {
         openConsent(data);

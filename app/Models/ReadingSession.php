@@ -17,6 +17,7 @@ class ReadingSession extends Model
         'question',
         'category',
         'dimension',
+        'spread_chosen',
         'cards',
         'llm_session_id',
         'llm_reply_id',
@@ -29,6 +30,7 @@ class ReadingSession extends Model
     {
         return [
             'cards' => 'array',
+            'spread_chosen' => 'boolean',
             'feedback_rating' => 'integer',
         ];
     }

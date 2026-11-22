@@ -18,6 +18,7 @@
     data-locale-switch-url="/locale/__LOCALE__"
     data-reading-url="{{ route('reading', absolute: false) }}"
     data-classify-url="{{ route('reading.classify', absolute: false) }}"
+    data-choose-spread-url="{{ route('reading.choose-spread', absolute: false) }}"
     data-birth-profile-url="{{ auth()->check() ? route('account.birth-profiles.store', absolute: false) : '' }}"
     data-reading-feedback-url="{{ route('reading.feedback', absolute: false) }}"
     data-export-pdf-url="{{ auth()->check() ? route('reading.export.pdf', absolute: false) : '' }}"
@@ -35,7 +36,7 @@
 >
     <header class="topbar">
         <div class="topbar-inner">
-            <a class="brand" href="{{ route('home') }}" aria-label="AstroTarot kezdőlap">
+            <a class="brand" href="{{ route('home') }}" aria-label="{{ __('messages.brand_home') }}">
                 <span class="brand-mark" aria-hidden="true"><span>✦</span></span>
                 <span class="brand-name">Astro<span>Tarot</span></span>
             </a>
@@ -93,7 +94,7 @@
     <aside class="side-menu" data-side-menu aria-hidden="true">
         <div class="menu-top">
             <span>AstroTarot</span>
-            <button type="button" data-menu-close aria-label="Bezárás">×</button>
+            <button type="button" data-menu-close data-aria="close" aria-label="{{ __('messages.close') }}">×</button>
         </div>
         <nav>
             @auth
@@ -103,7 +104,7 @@
                 </p>
                 @php $menuIndex = 1; @endphp
                 <a href="{{ route('blog.index') }}"><span>{{ str_pad((string) $menuIndex++, 2, '0', STR_PAD_LEFT) }}</span>{{ __('messages.blog_title') }}<b>↗</b></a>
-                @if(auth()->user()->isAdmin())
+                @if($realAdmin)
                     <a href="{{ route('admin.ephemeris.index') }}"><span>{{ str_pad((string) $menuIndex++, 2, '0', STR_PAD_LEFT) }}</span>Admin<b>↗</b></a>
                 @endif
                 @if(!empty($canOpenCredits) && $paidFeaturesEnabled)
@@ -117,21 +118,26 @@
                 @if(!empty($canViewHistory))
                     <a href="{{ route('readings.history') }}"><span>{{ str_pad((string) $menuIndex++, 2, '0', STR_PAD_LEFT) }}</span><span class="menu-link-text">{{ __('messages.history_menu') }}<x-feature-marks feature="readings.history" /></span><b>↗</b></a>
                 @endif
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit"><span>{{ str_pad((string) $menuIndex++, 2, '0', STR_PAD_LEFT) }}</span>{{ __('messages.logout') }}<b>↗</b></button>
-                </form>
+                @if($realAdmin)
+                    @include('partials.view-as-switch')
+                @else
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit"><span>{{ str_pad((string) $menuIndex++, 2, '0', STR_PAD_LEFT) }}</span>{{ __('messages.logout') }}<b>↗</b></button>
+                    </form>
+                @endif
             @else
                 <a href="{{ route('blog.index') }}"><span>01</span>{{ __('messages.blog_title') }}<b>↗</b></a>
                 <button type="button" data-auth-open><span>02</span>{{ __('messages.login') }}<b>↗</b></button>
+                @include('partials.view-as-switch', ['withAdminLink' => true])
             @endauth
         </nav>
-        <p>Égi Orákulum + Tarot</p>
+        <p data-copy="brandMark">{{ __('messages.brand_mark') }}</p>
     </aside>
 
     @if (session('credits_welcome') && $paidFeaturesEnabled)
         <div class="credits-welcome" data-credits-welcome role="status">
-            <button type="button" class="credits-welcome-close" data-credits-welcome-close aria-label="Bezárás">×</button>
+            <button type="button" class="credits-welcome-close" data-credits-welcome-close data-aria="close" aria-label="{{ __('messages.close') }}">×</button>
             <p class="credits-welcome-kicker">AstroTarot</p>
             <h2>{{ __('messages.credits_welcome_title') }}</h2>
             <p>{{ __('messages.credits_welcome_body') }}</p>
@@ -141,17 +147,26 @@
 
     <div class="flow-modal" data-question-modal>
         <form class="flow-modal-card" data-question-form>
-            <button type="button" class="flow-modal-close" data-question-close aria-label="Bezárás">×</button>
-            <h2 data-copy="questionHeading">Tedd fel a kérdésed, amire választ szeretnél kapni. Minél pontosabban leírod, annál pontosabb választ fogsz kapni.</h2>
+            <button type="button" class="flow-modal-close" data-question-close data-aria="close" aria-label="{{ __('messages.close') }}">×</button>
+            <h2 data-copy="questionHeading">Tedd fel a kérdésed, amire választ szeretnél kapni. Minél pontosabban leírod, annál pontosabb választ fogsz kapni. Ha üresen hagyod, csak egy általános kifejtést fogsz kapni.</h2>
             <label class="question-field" data-question-wrap>
                 <textarea data-question rows="4" maxlength="280"></textarea>
                 <span>0/280</span>
             </label>
             <p class="flow-note" data-question-note></p>
             <div class="flow-modal-actions">
+                <button type="button" class="spread-pick-open" data-question-pick data-copy="spreadPick">Kirakás választása</button>
                 <button type="submit" data-question-send data-copy="questionSend">Küldés</button>
             </div>
         </form>
+    </div>
+
+    <div class="flow-modal" data-spread-picker hidden>
+        <div class="flow-modal-card spread-picker-card">
+            <button type="button" class="flow-modal-close" data-spread-picker-close data-aria="close" aria-label="{{ __('messages.close') }}">×</button>
+            <h2 data-copy="spreadPickerTitle">Válassz kirakást</h2>
+            <div data-spread-picker-list></div>
+        </div>
     </div>
 
     <div class="flow-modal" data-consent-modal hidden>
@@ -232,6 +247,7 @@
                 <h1 id="deck-heading" class="game-description" data-game-description>
                     <span class="spread-kicker" data-spread-kicker hidden></span>
                     <span class="spread-summary" data-spread-summary>{{ __('messages.pick_card') }}</span>
+                    <span class="spread-blurb" data-spread-blurb hidden></span>
                 </h1>
                 <button class="spread-change" type="button" data-spread-open hidden>{{ __('messages.spread_change') }}</button>
             </div>
@@ -305,9 +321,9 @@
         </aside>
         <p class="deck-phase-label" data-deck-label></p>
         <div class="deck-wrap is-locked" data-deck-wrap>
-            <button class="deck-arrow left" type="button" data-scroll-left aria-label="Balra görgetés">‹</button>
+            <button class="deck-arrow left" type="button" data-scroll-left aria-label="{{ __('messages.scroll_left') }}">‹</button>
             <div class="deck-slider" data-deck-slider role="list"></div>
-            <button class="deck-arrow right" type="button" data-scroll-right aria-label="Jobbra görgetés">›</button>
+            <button class="deck-arrow right" type="button" data-scroll-right aria-label="{{ __('messages.scroll_right') }}">›</button>
         </div>
     </section>
 
@@ -392,6 +408,7 @@
                     <x-feature-control feature="reading.clarify">
                         <button type="button" class="reading-followup-send" data-reading-followup-send>Elküld</button>
                     </x-feature-control>
+                    <button type="button" class="spread-pick-open" data-reading-followup-pick hidden data-copy="spreadPick">Kirakás választása</button>
                     <x-feature-control feature="reading.expand">
                         <button type="button" class="reading-followup-expand" data-reading-followup-expand>Bővebb kifejtést kérek</button>
                     </x-feature-control>
@@ -434,7 +451,7 @@
     <div class="reading-toast" data-reading-toast hidden>
         <span class="reading-toast-dot" aria-hidden="true"></span>
         <span data-reading-toast-text></span>
-        <button type="button" class="reading-toast-close" data-reading-toast-close aria-label="Bezárás">×</button>
+        <button type="button" class="reading-toast-close" data-reading-toast-close data-aria="close" aria-label="{{ __('messages.close') }}">×</button>
     </div>
 
     @guest
@@ -445,7 +462,7 @@
         ])
     @endguest
 
-    @include('templates.art-deco.partials.site-footer')
+    @include('templates.art-deco.partials.site-footer', ['hideViewAs' => true])
 </main>
 
 <script src="{{ $assetBase }}/app.js?v={{ filemtime(public_path('templates/art-deco/app.js')) }}" defer></script>

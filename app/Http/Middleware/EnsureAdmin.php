@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Enums\Role;
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -14,7 +15,8 @@ class EnsureAdmin
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $user = $request->user();
+        $real = $request->attributes->get('real_admin');
+        $user = $real instanceof User ? $real : $request->user();
 
         if (! $user || $user->role !== Role::Admin) {
             abort(403);

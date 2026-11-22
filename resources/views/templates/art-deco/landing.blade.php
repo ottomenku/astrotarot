@@ -23,6 +23,7 @@
                         <option value="{{ route('locale.switch', 'en') }}" @selected(app()->getLocale() === 'en')>EN</option>
                     </select>
                 </label>
+                @include('partials.view-as-switch', ['withAdminLink' => true])
                 <button class="landing-login-link" type="button" data-auth-open="login">{{ __('messages.login') }}</button>
             </div>
         </div>
@@ -56,7 +57,7 @@
         </a>
     </section>
 
-    @include('templates.art-deco.partials.site-footer')
+    @include('templates.art-deco.partials.site-footer', ['hideViewAs' => true])
 </main>
 @include('templates.art-deco.partials.auth-modal', [
     'registrationEnabled' => $registrationEnabled ?? true,

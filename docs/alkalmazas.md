@@ -49,7 +49,7 @@ A PHP a `EphemerisService`-ből indítja a scriptet. Windowsos bináris: `.venv/
 - `python_bin` — a venv Pythonja
 - `script` — `python/ephemeris_calc.py`
 - `timeout` — 30 másodperc
-- `default_lat` / `default_lon` — Budapest (47.4979, 19.0402). A házszámítás ezt használja, születési helyet a program nem kér.
+- `default_lat` / `default_lon` — Budapest (47.4979, 19.0402). Ezt használja a házszámítás, ha a kérdező nem ad országot és várost. A születési időt, országot és várost a bemutatkozás és a kirakás beleegyező ablaka kéri.
 - `conjunction_orb` — 1 fok
 
 Ezt olvassa: `EphemerisService`, `EphemerisChartContext`.
@@ -131,8 +131,8 @@ A táblanév a Laravel többesszáma, kivéve a `FeatureAccess` (`feature_access
 | `User` | `users` | fiók: szerep, kredit, csomag (`plan`), születés UTC-ben (`birth_at`), nem, bemutatkozás (max. 200), közösségi provider, sablon, ÁSZF/adatkezelés ideje, kitiltás, napi és havi kredit időbélyeg | auth, `CreditService`, `AccountController`, `TarotReadingService` (születés, nem, bemutatkozás a felhasználói blokkban), `PersonalDataService` |
 | `Template` | `templates` | választható kinézet (`slug`, aktív jelző). Most az `art-deco` él. | `HomeController`, `TemplateController`, `User::template()` |
 | `Setting` | `settings` | kulcs–érték: promptok, jogi szöveg, site/regisztráció/LLM/fizetős kapcsolók, kérdés minimális hossza | `AppSettings` |
-| `Game` | `games` | kirakás: nevek, leírás, ikon, kérdés kell-e, kirakásprompt (`prompt_hu` / `prompt_en`), light-shadow mód, alapértelmezett és aktív | `GameController`, `GameConfigService`, `HomeController` |
-| `GameRule` | `game_rules` | a kirakás egy helye: pakli, hátlap, cím, leírás, sor, hely, húzási sorrend, infó mód (`astro`, `meaning`, `none`) | `Game`, `GameConfigService`, `ReadingController::cardsWithGameRules()` |
+| `Game` | `games` | kirakás: nevek és leírás hu/en, ikon, kérdés kell-e, kirakásprompt hu/en, light-shadow mód, asztro blokkok (`now`, `personal`, `relations`, `projections`), kategória- és dimenziólista, kategória-sorrend (1–10), alapértelmezett és aktív | `GameController`, `GameConfigService`, `SpreadMatcher`, `HomeController` |
+| `GameRule` | `game_rules` | a kirakás egy helye: paklitípus, hátlap, cím és leírás hu/en, sor, hely, húzási sorrend, infó mód (`astro`, `meaning`, `none`), égi segítő, light-shadow | `Game`, `GameConfigService`, `ReadingController::cardsWithGameRules()` |
 | `CardPack` | `card_packs` | pakli vagy hátlap: típus `tarot` / `oracle` / `card_back`, slug, nevek, jelentéscsoport, előnézet, aktív, alapértelmezett | pakliadmin, `PackResolutionService`, `CardPackCatalog` |
 | `PackCard` | `pack_cards` | egy lap a pakliban: ábra azonosító, kép, jelentéscsoport-tétel | `PackCardImporter`, `PackInstallService`, `CardPackController` |
 | `UserPackPreference` | `user_pack_preferences` | a felhasználó választott figura-paklija és hátlapja | `PackPreferenceController`, `PackResolutionService` |
@@ -161,8 +161,11 @@ A `Game` light-shadow módja (`full-astro`, `oracle-astro`, `full-random`) megmo
 | Osztály | Mit csinál | Ki hívja |
 | --- | --- | --- |
 | `AppSettings` | `settings` olvasás/írás, cache `app.settings.bag`. Rendszerprompt, alapprompt, jogi szöveg, site, regisztráció, LLM-útvonal, fizetős funkciók, kérdés hossza. | admin beállítások, prompt, jogi oldal, middleware, olvasás |
-| `TarotReadingService` | egy olvasás fordulói. OpenAI útvonalon a rendszerprompt és az alapprompt a mentett agenten van; a hívás a húzott lapokat, az asztrológiát és a kérdést küldi, a kirakáspromptot csak az első fordulóban. Ollama útvonalon a teljes prompt megy ki minden hívásban. Legfeljebb 3 égi adatkérés, utána válasz. Tisztázás és bővítés ugyanannak a sessionnek a következő fordulója. | `ReadingController` |
-| `ReadingReplyParser` | a modell JSON-jából `need_data` vagy `answer`, legfeljebb 4 kérés | `TarotReadingService` |
+| `TarotReadingService` | egy olvasás fordulói. A rendszerprompt a válasz protokollja, az alapprompt 8–12 mondatos ív. Besorolt kérdésnél csak a kapott kategória és a kategóriaválasz megy, a modell nem kérhet további adatot. A kirakásprompt az első fordulóban megy. Tisztázás és bővítés ugyanannak a sessionnek a következő fordulója, a korábbi olvasat nélkül. | `ReadingController` |
+| `QuestionClassifier` | a kérdést kategóriára és dimenzióra sorolja. Érthetetlen szövegnél `N/A`. | `ReadingClassifyController` |
+| `SpreadMatcher` | a kategóriára illő aktív kirakások közül a kevesebb dimenziójút választja. Egyezésnél a kisebb kategória-sorrend nyer, újabb egyezésnél véletlen. `N/A` kategória dimenzió nélkül nem választ: az alapértelmezett kirakás marad. `N/A` dimenziónál vagy `N/A` kategóriánál dimenzióval a sorrend dönt. | `ReadingClassifyController` |
+| `ClassifiedSkyBrief` | a kirakás asztro blokkjai szerint összeállítja a NOW, személyes, kapcsolati és vetületi eget. | `TarotReadingService` |
+| `ReadingReplyParser` | a modell JSON-jából `answer`, és ha a modell mégis adatot kérne, `need_data`. A szolgáltatás az adatkérést egy újabb válaszra kéri, nem teljesíti. | `TarotReadingService` |
 | `ReadingSkyLookup` | a kért bolygó-, jegy-, fényszög-, állócsillag-, ház- és vetületadat. Születés hiányában a születési kérés hibát ad, a modell nem találhat ki eget. | `TarotReadingService` |
 | `EphemerisService` | elindítja a Pythont: `calculate()` pillanatkép, `project()` időablak (fényszög, ház, retrográd) | `ReadingSkyLookup`, `CardDrawProfileService`, admin efemerisz |
 | `EphemerisChartContext` | a húzáshoz „most” vagy az admin által rögzített idő, cache-ben | admin efemerisz, `CardDrawProfileService` |
@@ -172,7 +175,7 @@ A `Game` light-shadow módja (`full-astro`, `oracle-astro`, `full-random`) megmo
 | `OpenAIClient` | chat hívás OpenAI vagy Ollama felé, tartalékkal. Az Ollama és a tesztmód ezt használja. | `TarotReadingService`, `reading:check` |
 | `OpenAIReadingAgent` | létrehozza vagy frissíti az OpenAI agentet (`POST /v1/agents`, modell `gpt-5.4-mini`, mert a `gpt-4o-mini` nem fogadható). A session csak a változó adatot kapja, a további forduló csak az új üzenetet. | `TarotReadingService`, `PromptController` |
 | `LlmChatResult` | a chat válaszának burkolója (szöveg, modell, honnan jött) | `OpenAIClient` |
-| `GameConfigService` | a kiválasztott kirakás JSON-ja a főoldalnak: helyek, paklik, hátlap, light-shadow mód | `HomeController` |
+| `GameConfigService` | a kiválasztott kirakás JSON-ja a főoldalnak: helyek, paklik, hátlap, light-shadow mód, kategóriák | `HomeController` |
 | `PackResolutionService` | játék alap paklija, prémium felülírás, hátlap, engedélyezett deck | `GameConfigService`, `ReadingController`, `PackPreferenceController` |
 | `CardPackCatalog` | slug aliasok (`oracle` → `egi-orakulum`), fájlútvonalak a `public/card-pack` alatt | paklik, OG-kép, húzás |
 | `PackInstallService` | zip telepítése paklivá | `PackInstallController` |
@@ -208,7 +211,10 @@ A `Game` light-shadow módja (`full-astro`, `oracle-astro`, `full-random`) megmo
 | `PromoShareController` | a bevezető megosztó oldal | `exports/promo-share` |
 | `LegalPageController` | ÁSZF, adatkezelés, kapcsolat | `legal/show`, `legal/contact` |
 | `BlogController` | cikklista és cikk | `blog/index`, `blog/show` |
+| `ReadingClassifyController` | `POST /reading/classify`: besorolja a kérdést, kiválasztja a kirakást, sessiont nyit. | JSON a kérdésablaknak |
 | `ReadingController` | `POST /reading`: első olvasás, tisztázás, bővítés. Validál, jogosultságot és kreditet néz, sessiont visz. | JSON a `app.js` `requestReading` függvényének |
+| `ReadingFeedbackController` | `POST /reading/feedback`: értékelés, minősítés, megjegyzés a sessionre. | a húzás visszajelző űrlapja |
+| `BirthProfileController` | kapcsolati személy mentése a fiókhoz. | a beleegyező ablak |
 | `ReadingExportController` | PDF, e-mail, megosztó link, nyilvános `/share/{token}` és OG kép | `exports/reading`, `exports/share` |
 
 ### Belépés
@@ -236,7 +242,7 @@ A `Game` light-shadow módja (`full-astro`, `oracle-astro`, `full-random`) megmo
 | --- | --- | --- |
 | `EphemerisController` | égbolt tábla, „most” vagy rögzített idő a húzáshoz | `admin/ephemeris/index` |
 | `SettingsController` | site, regisztráció, LLM, fizetős funkciók, kérdés hossza | `admin/settings/edit` |
-| `PromptController` | rendszerprompt és alapprompt hu/en, visszaállítás a kód alapjára | `admin/prompts/edit` |
+| `PromptController` | rendszerprompt, alapprompt, besoroló prompt és kategóriaválaszok hu/en, visszaállítás a kód alapjára | `admin/prompts/edit` |
 | `LegalController` | ÁSZF és adatkezelés hu/en | `admin/legal/edit` |
 | `PackageController` | csomagok, perk pipák. A pipa a leírást írja, és ha a funkció már csomaghoz kötött, a pivotot is | `admin/packages/index`, `form` |
 | `GameController` | kirakások és helyek | `admin/games/index`, `form`, `partials/rule-row` |
@@ -290,7 +296,9 @@ Forrás: `routes/web.php`. A `feature:` middleware a `FeatureCatalog` kulcsát k
 | `GET /` | `home` | `HomeController` |
 | `GET /promo` | `promo.share` | `PromoShareController` |
 | `GET /locale/{locale}` | `locale.switch` | `LocaleController` |
+| `POST /reading/classify` | `reading.classify` | `ReadingClassifyController` (throttle 12/perc) |
 | `POST /reading` | `reading` | `ReadingController` (throttle 8/perc) |
+| `POST /reading/feedback` | `reading.feedback` | `ReadingFeedbackController` (throttle 20/perc) |
 | `GET /aszf`, `/adatkezeles`, `/kapcsolat` | `legal.terms`, `legal.privacy`, `legal.contact` | `LegalPageController` |
 | `GET /blog`, `/blog/{post}` | `blog.index`, `blog.show` | `BlogController` |
 | `GET /share/{token}`, `/share/{token}/og.jpg` | `reading.share.show`, `reading.share.og` | `ReadingExportController` |
@@ -314,7 +322,7 @@ Forrás: `routes/web.php`. A `feature:` middleware a `FeatureCatalog` kulcsát k
 | `GET /credits` | `credits.packages` | `paid` + `credits.packages` |
 | `POST /credits/request` | `credits.request` | `paid` + `credits.request` |
 | `POST /credits/promo` | `credits.promo` | `paid` + `credits.promo` |
-| `GET /account` és az alatta lévő olvasat-, jelszó-, pakli-, bemutatkozás- és törlésútvonalak | `account.*` | `account.show` |
+| `GET /account` és az alatta lévő olvasat-, jelszó-, pakli-, bemutatkozás-, asztro- és törlésútvonalak, plusz `POST /account/birth-profiles` | `account.*` | `account.show` a fiókoldalakon; az asztro oldal és a születési profil mentése belépéshez kötött |
 | `GET /my-readings`, `/my-readings/{reading}` | `readings.history`, `readings.history.show` | `readings.history` |
 | `POST /reading/export/pdf`, `/email`, `/reading/share` | `reading.export.pdf`, `reading.export.email`, `reading.share.create` | a vezérlő belül nézi a funkciót |
 | `POST /blog/{post}/like`, hozzászólás POST/DELETE | `blog.like`, `blog.comments.*` | belépés + throttle |
@@ -350,4 +358,16 @@ A csoport prefixe `/admin`, neve `admin.*`, middleware `auth` + `admin`. A gyök
 
 A szerveren, az `otto` felhasználóval, a `/var/www/tarot` mappában a `deploy/deploy-plans.sh` ezt csinálja: `git pull origin master`, `composer install --no-dev`, `php artisan migrate --force`, view/config/route cache ürítés.
 
-A `deploy/sync-local-content.php` a helyi „teszt” kirakást, a cigánykártya jelentéscsoportját és a kódban lévő rendszer- és alappromptot írja az adatbázisba. Ezt külön kell futtatni, a sima pull nem másolja a kézzel felvett kirakást és paklit.
+A tizenhat kérdéshez illesztett kirakás a `database/data/catalog_spreads.php` fájlból, a tizennégy hagyományos és asztro változat a `database/data/traditional_spreads.php` fájlból, migrációval kerül az adatbázisba, magyar és angol szöveggel. A képek a `public/games` mappában vannak, a csomag zipje ugyanott. Az alapértelmezett a Pillanatnyi Iránytű. A `deploy/sync-local-content.php` a cigánykártya jelentéscsoportját és a kódban lévő promptokat írja az adatbázisba; a sima pull a kézzel feltöltött pakliképeket nem viszi magával.
+
+## Kirakás választása
+
+A kérdés besorolása kategóriát és dimenziót ad. A `SpreadMatcher` az aktív, szabállyal rendelkező kirakások közül azokat nézi, amelyek listáján mindkettő szerepel.
+
+- `N/A` kategória és `N/A` (vagy üres) dimenzió: nincs találat, az alapértelmezett kirakás megy.
+- Több találatnál a kevesebb dimenziójú kirakás a szűkebb.
+- Ha a dimenziók száma egyforma, a kisebb kategória-sorrend (1–10, alapból 1) nyer.
+- Ha az is egyforma, a program véletlent választ.
+- `N/A` dimenziónál, és `N/A` kategóriánál ha van dimenzió, a dimenziószám nem számít: a kisebb sorrend nyer, egyezésnél a véletlen.
+
+A kirakás asztro blokkjai döntik el, melyik ég megy a modellnek. A Relations csak `RELATION` kategóriánál vagy `REL` dimenziónál, a Projections csak `TIMING` kategóriánál. A helyek saját paklitípusa, égi segítője és light-shadow beállítása a húzáskor érvényesül.

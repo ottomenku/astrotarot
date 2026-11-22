@@ -70,7 +70,7 @@ class HomeTest extends TestCase
         $this->get(route('home', ['draw' => 1]))
             ->assertOk()
             ->assertSee('data-deck-slider', false)
-            ->assertSee(__('messages.spread_current'), false)
+            ->assertSee('data-spread-kicker', false)
             ->assertSee(__('messages.spread_change'), false)
             ->assertDontSee(__('messages.landing_title'), false);
     }
@@ -103,10 +103,11 @@ class HomeTest extends TestCase
             'pack_tarot' => 'tarot',
         ]))->assertRedirect(route('home', ['draw' => 1]));
 
-        $this->get(route('home', ['draw' => 1]))
+        $html = $this->get(route('home', ['draw' => 1]))
             ->assertOk()
-            ->assertSee('Egylapos próba — 1 lapot kell húzni', false)
-            ->assertSee('name="game"', false);
+            ->assertSee('name="game"', false)
+            ->getContent();
+        $this->assertSelectedSpread($html, 'Egylapos próba');
         $this->assertDatabaseCount('user_spread_preferences', 0);
     }
 
@@ -168,15 +169,18 @@ class HomeTest extends TestCase
         $this->assertSame(1, \App\Models\UserSpreadPreference::query()->count());
 
         $this->flushSession();
-        $kept = $this->slotPacks($this->actingAs($user)->get(route('home'))->assertOk()->assertSee('Saját kirakás — 1 lapot kell húzni', false)->getContent());
+        $keptHtml = $this->actingAs($user)->get(route('home'))->assertOk()->getContent();
+        $this->assertSelectedSpread($keptHtml, 'Saját kirakás');
+        $kept = $this->slotPacks($keptHtml);
         $this->assertSame(['anime-tarot'], $kept);
 
         $this->flushSession();
-        $this->actingAs($other)
+        $otherHtml = $this->actingAs($other)
             ->get(route('home'))
             ->assertOk()
-            ->assertSee('Alap kirakás — 1 lapot kell húzni', false)
-            ->assertDontSee('Saját kirakás — 1 lapot kell húzni', false);
+            ->getContent();
+        $this->assertSelectedSpread($otherHtml, 'Alap kirakás');
+        $this->assertDoesNotMatchRegularExpression('/selected\s*>Saját kirakás<\/option>/', $otherHtml);
     }
 
     public function test_spread_keeps_each_slots_own_pack_until_one_is_chosen(): void
@@ -233,6 +237,14 @@ class HomeTest extends TestCase
 
         $overridden = $this->slotPacks($this->get(route('home', ['draw' => 1]))->assertOk()->getContent());
         $this->assertSame(['tacsko-tarot', 'tacsko-tarot'], $overridden);
+    }
+
+    private function assertSelectedSpread(string $html, string $name): void
+    {
+        $this->assertMatchesRegularExpression(
+            '/selected(?:="selected")?\s*>'.preg_quote($name, '/').'<\/option>/',
+            $html,
+        );
     }
 
     /**

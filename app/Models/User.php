@@ -119,9 +119,31 @@ class User extends Authenticatable
         return $this->hasOne(UserSpreadPreference::class);
     }
 
+    public bool $isViewAsPreview = false;
+
     public function isAdmin(): bool
     {
         return $this->role === Role::Admin;
+    }
+
+    public function save(array $options = [])
+    {
+        if ($this->isViewAsPreview) {
+            $this->syncOriginal();
+
+            return true;
+        }
+
+        return parent::save($options);
+    }
+
+    public function delete()
+    {
+        if ($this->isViewAsPreview) {
+            return true;
+        }
+
+        return parent::delete();
     }
 
     public function isBanned(): bool

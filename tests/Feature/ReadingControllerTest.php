@@ -79,6 +79,37 @@ class ReadingControllerTest extends TestCase
             ->assertJsonPath('reading', 'Vendég olvasat.');
     }
 
+    public function test_an_empty_question_still_gets_a_general_reading(): void
+    {
+        $sent = null;
+        config([
+            'services.openai.driver' => 'openai',
+            'services.openai.api_key' => 'test-key',
+            'services.openai.base_url' => 'https://api.openai.com/v1',
+            'services.openai.model' => 'gpt-4o-mini',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake(function ($request) use (&$sent) {
+            $sent = $request->data();
+
+            return Http::response([
+                'choices' => [
+                    ['message' => ['content' => 'Általános olvasat.']],
+                ],
+            ]);
+        });
+
+        $user = User::factory()->create(['credits' => 10]);
+
+        $this->actingAs($user)->postJson(route('reading'), $this->validPayload([
+            'question' => '   ',
+        ]))->assertOk()
+            ->assertJsonPath('reading', 'Általános olvasat.');
+
+        $prompt = json_encode($sent, JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('Általános kifejtés a húzott lapokból.', (string) $prompt);
+    }
+
     public function test_reading_requires_question_and_two_cards(): void
     {
         $user = User::factory()->create(['credits' => 10]);

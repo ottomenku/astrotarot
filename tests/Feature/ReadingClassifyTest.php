@@ -31,6 +31,48 @@ class ReadingClassifyTest extends TestCase
         ]);
     }
 
+    public function test_an_empty_question_skips_classification_and_uses_the_default_spread(): void
+    {
+        $game = $this->game(['BINARY'], ['REL']);
+        $game->makeDefault();
+        Http::fake(function () {
+            $this->fail('An empty question must not be sent to the classifier.');
+        });
+
+        foreach (['', '   '] as $question) {
+            $this->postJson(route('reading.classify'), [
+                'question' => $question,
+                'locale' => 'hu',
+            ])->assertOk()
+                ->assertJsonPath('status', 'ready')
+                ->assertJsonPath('category', 'N/A')
+                ->assertJsonPath('dimension', 'N/A')
+                ->assertJsonPath('game.id', $game->id);
+        }
+
+        $this->assertSame(0, LlmExchange::query()->count());
+        $session = ReadingSession::query()->latest('id')->first();
+        $this->assertSame('', $session?->question);
+        $this->assertSame('N/A', $session?->category);
+        $this->assertSame('N/A', $session?->dimension);
+    }
+
+    public function test_a_short_question_is_still_classified(): void
+    {
+        $this->game(['BINARY'], ['N/A']);
+        $this->fakeReply('{"category":"BINARY","dimension":"N/A"}');
+
+        $this->postJson(route('reading.classify'), [
+            'question' => 'abc',
+            'locale' => 'hu',
+        ])->assertOk()
+            ->assertJsonPath('status', 'ready')
+            ->assertJsonPath('category', 'BINARY')
+            ->assertJsonPath('dimension', 'N/A');
+
+        $this->assertNotNull(LlmExchange::query()->first());
+    }
+
     public function test_an_unclear_question_uses_the_default_spread(): void
     {
         $game = $this->game(['BINARY'], ['REL']);

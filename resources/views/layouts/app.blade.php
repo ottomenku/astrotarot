@@ -13,6 +13,9 @@
         .top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 2rem; }
         .brand { font-size: 1.4rem; letter-spacing: .04em; text-decoration: none; color: inherit; font-weight: 700; }
         .nav { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+        .view-as { display: flex; align-items: center; gap: .5rem; margin: 0; }
+        .view-as-switch { margin: 0; }
+        .view-as-switch select { width: auto; min-width: 9.5rem; }
         .btn, button, input[type=submit] { appearance: none; border: 1px solid var(--line); background: #fff; color: var(--ink); padding: .45rem .8rem; border-radius: .35rem; cursor: pointer; font: inherit; }
         .btn-primary, button[type=submit], input[type=submit] { background: var(--accent); border-color: var(--accent); color: #fff; }
         .card { background: rgba(255,255,255,.72); border: 1px solid var(--line); border-radius: .5rem; padding: 1.25rem; }
@@ -84,17 +87,17 @@
                 <span class="muted">{{ __('messages.language') }}:</span>
                 <a href="{{ route('locale.switch', 'hu') }}">HU</a>
                 <a href="{{ route('locale.switch', 'en') }}">EN</a>
-                @auth
-                    @if(auth()->user()->isAdmin())
-                        <a href="{{ route('admin.ephemeris.index') }}">Admin</a>
-                    @endif
+                @if($realAdmin)
+                    <a href="{{ route('admin.ephemeris.index') }}">Admin</a>
+                    @include('partials.view-as-switch')
+                @elseif(auth()->check())
                     <form method="POST" action="{{ route('logout') }}" style="display:inline">
                         @csrf
                         <button type="submit">{{ __('messages.logout') }}</button>
                     </form>
                 @else
                     <a class="btn" href="{{ route('login') }}">{{ __('messages.login') }}</a>
-                @endauth
+                @endif
             </div>
         </header>
         @if (session('status'))

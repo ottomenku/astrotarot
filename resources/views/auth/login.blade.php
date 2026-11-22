@@ -16,6 +16,9 @@
                 <span class="brand-mark" aria-hidden="true"><span>✦</span></span>
                 <span class="brand-name">Astro<span>Tarot</span></span>
             </a>
+            <div class="header-actions">
+                @include('partials.view-as-switch', ['withAdminLink' => true])
+            </div>
         </div>
     </header>
     @include('templates.art-deco.partials.auth-modal', [

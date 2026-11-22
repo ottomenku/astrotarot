@@ -21,7 +21,7 @@
     <div class="auth-modal" data-auth-modal data-auth-home="{{ route('home') }}">
         <div class="auth-modal-backdrop"></div>
         <div class="auth-modal-panel" role="dialog" aria-modal="true" aria-labelledby="legal-accept-title">
-            <a class="auth-modal-close" href="{{ route('home') }}" aria-label="Bezárás">×</a>
+            <a class="auth-modal-close" href="{{ route('home') }}" aria-label="{{ __('messages.close') }}">×</a>
             <p class="auth-modal-kicker">AstroTarot</p>
             <h2 id="legal-accept-title">{{ __('messages.legal_accept_title') }}</h2>
             <p class="auth-modal-lead">{{ __('messages.legal_accept_lead') }}</p>

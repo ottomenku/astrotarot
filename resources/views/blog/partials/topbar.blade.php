@@ -13,6 +13,7 @@
                     <option value="{{ route('locale.switch', 'en') }}" @selected(app()->getLocale() === 'en')>EN</option>
                 </select>
             </label>
+            @include('partials.view-as-switch', ['withAdminLink' => true])
             @auth
                 <a class="credits-back" href="{{ route('home') }}">{{ __('messages.credits_back_home') }}</a>
             @else

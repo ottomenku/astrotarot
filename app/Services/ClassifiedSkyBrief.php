@@ -46,12 +46,17 @@ class ClassifiedSkyBrief
             $choice = is_array($payload['sky_user'] ?? null) ? $payload['sky_user'] : null;
             $parts[] = $this->personBlock($locale, 'USER', $reader, $choice, true);
         }
+        $types = is_array($game?->spread_types) ? $game->spread_types : [];
+        $dimensions = is_array($game?->spread_dimensions) ? $game->spread_dimensions : [];
+        $fromGame = $category === '';
         if (in_array(Game::ASTRO_DATA_RELATIONS, $modes, true)
-            && ($category === Game::SPREAD_RELATION || $dimension === Game::DIMENSION_REL)) {
+            && ($category === Game::SPREAD_RELATION || $dimension === Game::DIMENSION_REL
+                || ($fromGame && (in_array(Game::SPREAD_RELATION, $types, true) || in_array(Game::DIMENSION_REL, $dimensions, true))))) {
             $choice = is_array($payload['sky_relation'] ?? null) ? $payload['sky_relation'] : null;
             $parts[] = $this->personBlock($locale, 'RELATION', $reader, $choice, false);
         }
-        if (in_array(Game::ASTRO_DATA_PROJECTION, $modes, true) && $category === Game::SPREAD_TIMING) {
+        if (in_array(Game::ASTRO_DATA_PROJECTION, $modes, true)
+            && ($category === Game::SPREAD_TIMING || ($fromGame && in_array(Game::SPREAD_TIMING, $types, true)))) {
             $parts[] = $this->projection($locale);
         }
         if ($parts === []) {

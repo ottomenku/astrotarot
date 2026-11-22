@@ -29,11 +29,13 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PackPreferenceController;
 use App\Http\Controllers\PromoShareController;
 use App\Http\Controllers\BirthProfileController;
+use App\Http\Controllers\ReadingChooseSpreadController;
 use App\Http\Controllers\ReadingClassifyController;
 use App\Http\Controllers\ReadingController;
 use App\Http\Controllers\ReadingFeedbackController;
 use App\Http\Controllers\ReadingExportController;
 use App\Http\Controllers\ReadingHistoryController;
+use App\Http\Controllers\ViewAsController;
 use App\Support\FeatureCatalog;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +48,10 @@ Route::get('/locale/{locale}', LocaleController::class)->name('locale.switch');
 Route::post('/reading/classify', ReadingClassifyController::class)
     ->middleware(['throttle:12,1'])
     ->name('reading.classify');
+
+Route::post('/reading/choose-spread', ReadingChooseSpreadController::class)
+    ->middleware(['throttle:12,1'])
+    ->name('reading.choose-spread');
 
 Route::post('/reading', ReadingController::class)
     ->middleware(['throttle:8,1'])
@@ -81,6 +87,8 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
+
+Route::post('/view-as', ViewAsController::class)->name('view-as');
 
 Route::middleware('auth')->group(function () {
     Route::get('/credits', [CreditPackageController::class, 'index'])

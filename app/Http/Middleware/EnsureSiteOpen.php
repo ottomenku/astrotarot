@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Services\AppSettings;
 use Closure;
 use Illuminate\Http\Request;
@@ -21,6 +22,11 @@ class EnsureSiteOpen
         }
 
         if ($this->isExempt($request)) {
+            return $next($request);
+        }
+
+        $real = $request->attributes->get('real_admin');
+        if ($real instanceof User && $real->isAdmin()) {
             return $next($request);
         }
 

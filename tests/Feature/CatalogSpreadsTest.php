@@ -23,7 +23,8 @@ class CatalogSpreadsTest extends TestCase
         $this->assertSame('Moment Compass', $default->name_en);
         $this->assertSame(['N/A'], $default->spread_types);
         $this->assertSame(['now'], $default->astro_data_modes);
-        $this->assertNull($default->icon);
+        $this->assertSame('games/pillanatnyi-iranytu.webp', $default->icon);
+        $this->assertNotNull($default->iconUrl());
 
         $step = $default->rules()->where('draw_order', 3)->firstOrFail();
         $this->assertSame('Next step', $step->title_en);

@@ -126,7 +126,7 @@
     <div class="plan-promo-modal" data-plan-promo hidden>
         <div class="plan-promo-backdrop" data-plan-promo-close></div>
         <div class="plan-promo-panel" role="dialog" aria-modal="true" aria-labelledby="plan-promo-title">
-            <button type="button" class="plan-promo-close" data-plan-promo-close aria-label="Bezárás">×</button>
+            <button type="button" class="plan-promo-close" data-plan-promo-close aria-label="{{ __('messages.close') }}">×</button>
             <p class="plan-promo-kicker">AstroTarot</p>
             <h2 id="plan-promo-title">{{ __('messages.plan_promo_title') }}</h2>
             <p class="plan-promo-body" data-plan-promo-body>{{ __('messages.plan_promo_body') }}</p>

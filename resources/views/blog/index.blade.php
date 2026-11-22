@@ -48,7 +48,7 @@
         </div>
         {{ $posts->links() }}
     </section>
-    @include('templates.art-deco.partials.site-footer')
+    @include('templates.art-deco.partials.site-footer', ['hideViewAs' => true])
 </main>
 </body>
 </html>

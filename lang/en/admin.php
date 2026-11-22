@@ -119,7 +119,7 @@ return [
     'settings' => [
         'title' => 'Settings',
         'min_question_chars' => 'Minimum question length (characters)',
-        'min_question_chars_hint' => 'Required in the question field before the first card can be chosen and the LLM request is sent.',
+        'min_question_chars_hint' => 'The question may be left empty, so this length no longer blocks sending. An empty question is not classified: the category and the dimension are both N/A.',
         'save' => 'Save',
         'saved' => 'Settings saved.',
         'paid_features' => 'Paid features',

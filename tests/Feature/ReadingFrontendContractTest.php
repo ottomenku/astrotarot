@@ -42,9 +42,17 @@ class ReadingFrontendContractTest extends TestCase
             ->assertOk()
             ->assertSee('<meta name="csrf-token"', false)
             ->assertSee('data-game-description', false)
-            ->assertSee(__('messages.spread_current'), false)
+            ->assertSee('data-spread-kicker', false)
+            ->assertSee('data-spread-blurb', false)
             ->assertSee(__('messages.spread_change'), false)
+            ->assertSee(__('messages.brand_mark'), false)
+            ->assertSee(__('messages.scroll_left'), false)
             ->assertSee('data-question-wrap', false)
+            ->assertSee('data-question-pick', false)
+            ->assertSee('data-spread-picker', false)
+            ->assertSee('data-reading-followup-pick', false)
+            ->assertSee('Kirakás választása', false)
+            ->assertSee('Ha üresen hagyod, csak egy általános kifejtést fogsz kapni.', false)
             ->assertSee('data-pack-base=', false)
             ->assertSee('data-game=', false)
             ->assertSee('card-pack', false)
@@ -90,5 +98,28 @@ class ReadingFrontendContractTest extends TestCase
         $this->assertStringContainsString('offerBirth', $js);
         $this->assertStringContainsString('function sendReadingFeedback(', $js);
         $this->assertStringContainsString('feedbackTitle', $js);
+        $this->assertStringContainsString('cardLabel', $js);
+        $this->assertStringContainsString('If you leave it empty, you will only get a general reading.', $js);
+        $this->assertStringContainsString('function renderSpreadPicker(', $js);
+        $this->assertStringContainsString('is-slot-face', $js);
+        $this->assertStringContainsString('data-spread-blurb', $js);
+        $this->assertStringContainsString('spreadPick', $js);
+        $this->assertStringContainsString("readingCategory !== 'N/A'", $js);
+        $this->assertStringNotContainsString('minQuestionChars', $js);
+        $this->assertSame($this->copyKeys($js, 'hu'), $this->copyKeys($js, 'en'));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function copyKeys(string $js, string $locale): array
+    {
+        $this->assertSame(1, preg_match('/const copy = \{\s*hu: \{([\s\S]*?)\n    \},\s*en: \{([\s\S]*?)\n    \},\s*\};/', $js, $blocks));
+        $body = $locale === 'en' ? $blocks[2] : $blocks[1];
+        preg_match_all('/^\s{6}([A-Za-z0-9]+):/m', $body, $keys);
+        $names = $keys[1];
+        sort($names);
+
+        return $names;
     }
 }

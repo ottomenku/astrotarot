@@ -16,9 +16,9 @@
     <div class="auth-modal-backdrop" data-auth-close></div>
     <div class="auth-modal-panel" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
         @if ($authCloseToHome)
-            <a class="auth-modal-close" href="{{ route('home') }}" aria-label="Bezárás">×</a>
+            <a class="auth-modal-close" href="{{ route('home') }}" data-aria="close" aria-label="{{ __('messages.close') }}">×</a>
         @else
-            <button class="auth-modal-close" type="button" data-auth-close aria-label="Bezárás">×</button>
+            <button class="auth-modal-close" type="button" data-auth-close data-aria="close" aria-label="{{ __('messages.close') }}">×</button>
         @endif
         <p class="auth-modal-kicker">AstroTarot</p>
         <h2 id="auth-modal-title">{{ __('messages.auth_modal_title') }}</h2>

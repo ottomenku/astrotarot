@@ -25,28 +25,35 @@ class ReadingClassifyController extends Controller
     ): JsonResponse {
         set_time_limit(max(180, (int) config('services.openai.timeout', 120) + 30));
 
-        if (! $settings->llmEnabled()) {
-            return response()->json([
-                'error' => __('messages.llm_disabled'),
-            ], 503);
-        }
-
-        $minChars = $settings->minQuestionChars();
         $data = $request->validate([
-            'question' => ['required', 'string', 'min:'.$minChars, 'max:280'],
+            'question' => ['nullable', 'string', 'max:280'],
             'locale' => ['nullable', 'string', 'in:hu,en'],
         ]);
 
         $locale = $data['locale'] ?? (app()->getLocale() === 'en' ? 'en' : 'hu');
-        $question = trim($data['question']);
+        $question = trim((string) ($data['question'] ?? ''));
         $user = $request->user();
+        $skippedClassifier = $question === '';
 
-        try {
-            $classified = $classifier->classify($locale, $question);
-        } catch (RuntimeException) {
-            return response()->json([
-                'error' => __('messages.classify_failed'),
-            ], 503);
+        if ($skippedClassifier) {
+            $classified = [
+                'category' => Game::SPREAD_NA,
+                'dimension' => Game::DIMENSION_NA,
+            ];
+        } else {
+            if (! $settings->llmEnabled()) {
+                return response()->json([
+                    'error' => __('messages.llm_disabled'),
+                ], 503);
+            }
+
+            try {
+                $classified = $classifier->classify($locale, $question);
+            } catch (RuntimeException) {
+                return response()->json([
+                    'error' => __('messages.classify_failed'),
+                ], 503);
+            }
         }
 
         $session = ReadingSession::query()->create([
@@ -69,7 +76,9 @@ class ReadingClassifyController extends Controller
             'kind' => 'classify',
             'content' => json_encode($classified, JSON_UNESCAPED_UNICODE),
         ]);
-        $transcript->attach($session);
+        if (! $skippedClassifier) {
+            $transcript->attach($session);
+        }
 
         $game = $matcher->match((string) $classified['category'], (string) $classified['dimension']);
         $game ??= Game::query()->active()->where('is_default', true)->first()
