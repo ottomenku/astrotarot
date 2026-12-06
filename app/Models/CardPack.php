@@ -18,12 +18,18 @@ class CardPack extends Model
 
     public const TYPE_ORACLE = 'oracle';
 
+    public const TYPE_CIGANY = 'cigany';
+
+    public const TYPE_OTHER = 'egyeb';
+
     public const TYPE_CARD_BACK = 'card_back';
 
     /** @var list<string> */
     public const TYPES = [
         self::TYPE_TAROT,
         self::TYPE_ORACLE,
+        self::TYPE_CIGANY,
+        self::TYPE_OTHER,
         self::TYPE_CARD_BACK,
     ];
 
@@ -31,6 +37,8 @@ class CardPack extends Model
     public const FIGURE_TYPES = [
         self::TYPE_TAROT,
         self::TYPE_ORACLE,
+        self::TYPE_CIGANY,
+        self::TYPE_OTHER,
     ];
 
     protected $fillable = [

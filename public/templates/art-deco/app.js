@@ -98,7 +98,7 @@
       navLabel: 'Navigáció megnyitása',
       selected: 'kiválasztva',
       title: 'Tedd fel a kérdésed a lenti szövegmezőben, majd válassz a pakliból Égi mestert, és tarot figurát!',
-      placeholder: 'Mi az, amire most igazán szeretnél választ kapni?',
+      placeholder: 'Mi az, amire most igazán szeretnél választ kapni? Ha csak általános kifejtést szeretnél, hagyd üresen, és kattints a Tovább gombra!',
       hint: 'Először az Égi Orákulumból, aztán a Tarot pakliból választasz.',
       reading: 'Választott lapjaid',
       waiting: 'Rád vár',
@@ -113,6 +113,12 @@
       spreadApply: 'Alkalmaz',
       spreadDefault: 'Alapértelmezett',
       spreadClose: 'Bezárás',
+      packPick: 'Pakli választás',
+      packPickTip: 'Itt választhatsz paklit ha nem az alapértelmezettet szeretnéd.',
+      realDeck: 'Igazi pakli',
+      realDeckTip: 'Ha fizikai paklival rakod ki, itt tudod kiválasztani a húzott lapokat és az LLM kifejti.',
+      packPickerTitle: 'Válassz paklit',
+      packPickerEmpty: 'Ebben a kategóriában nincs választható pakli.',
       incomplete: 'Válaszd ki a lapokat, és írd be a kérdésed',
       messageTitle: 'A lapok üzenete',
       messageKicker: 'AstroTarot értelmezés',
@@ -182,8 +188,9 @@
       answerClarify: 'Pontosítás',
       answerExpand: 'Bővebb kifejtés',
       sourcePrefix: 'Forrás',
-      questionHeading: 'Tedd fel a kérdésed, amire választ szeretnél kapni. Minél pontosabban leírod, annál pontosabb választ fogsz kapni. Ha üresen hagyod, csak egy általános kifejtést fogsz kapni.',
+      questionHeading: 'Tedd fel a kérdésed, amire választ szeretnél kapni. Minél pontosabban leírod, annál pontosabb választ fogsz kapni.',
       questionClose: 'Bezárás',
+      questionContinue: 'Tovább',
       questionSend: 'Küldés',
       spreadPick: 'Kirakás választása',
       spreadPickerTitle: 'Válassz kirakást',
@@ -233,7 +240,7 @@
       navLabel: 'Open navigation',
       selected: 'selected',
       title: 'Enter your question in the text field below, then choose a Celestial Master and a tarot figure from the decks!',
-      placeholder: 'What would you truly like clarity about right now?',
+      placeholder: 'What would you truly like clarity about right now? If you only want a general reading, leave this empty and click Continue.',
       hint: 'First pick from the Celestial Oracle, then from the Tarot deck.',
       reading: 'Your chosen cards',
       waiting: 'Waiting for you',
@@ -248,6 +255,12 @@
       spreadApply: 'Apply',
       spreadDefault: 'Default',
       spreadClose: 'Close',
+      packPick: 'Choose deck',
+      packPickTip: 'Choose a deck here if you would rather not use the default.',
+      realDeck: 'Real deck',
+      realDeckTip: 'If you lay the cards with a physical deck, select the cards you drew here and the LLM will interpret them.',
+      packPickerTitle: 'Choose a deck',
+      packPickerEmpty: 'There is no deck to choose in this category.',
       incomplete: 'Choose the cards and enter your question',
       messageTitle: 'The message of your cards',
       messageKicker: 'AstroTarot reading',
@@ -317,8 +330,9 @@
       answerClarify: 'Clarification',
       answerExpand: 'Deeper reading',
       sourcePrefix: 'Source',
-      questionHeading: 'Ask the question you want answered. The more precisely you describe it, the more precise the answer will be. If you leave it empty, you will only get a general reading.',
+      questionHeading: 'Ask the question you want answered. The more precisely you describe it, the more precise the answer will be.',
       questionClose: 'Close',
+      questionContinue: 'Continue',
       questionSend: 'Send',
       spreadPick: 'Choose a spread',
       spreadPickerTitle: 'Choose a spread',
@@ -443,6 +457,10 @@
     deckWrap: root.querySelector('[data-deck-wrap]'),
     counter: root.querySelector('[data-counter]'),
     hint: root.querySelector('[data-hint]'),
+    packPick: root.querySelector('[data-pack-pick]'),
+    realDeckButton: root.querySelector('[data-real-deck]'),
+    packPicker: root.querySelector('[data-pack-picker]'),
+    packPickerList: root.querySelector('[data-pack-picker-list]'),
     deckLabel: root.querySelector('[data-deck-label]'),
     pickStage: root.querySelector('[data-pick-stage]'),
     resultHeader: root.querySelector('[data-result-header]'),
@@ -490,7 +508,8 @@
   let language = initialLocale;
   /** @type {Record<string, {id?:string, figures:any[], cardBack?:string}|null>} */
   const decksBySlug = {};
-  /** @type {{deck:string, backIndex:number, figureId:string, variant:string}[]} */
+  const shuffledDecks = {};
+  /** @type {{deck:string, backIndex:number, figureId:string, variant:string, pickedFace?:boolean}[]} */
   let selected = [];
   let revealing = false;
   let revealTimer = null;
@@ -501,6 +520,7 @@
   let lastReadingKey = '';
   let questionTimer = null;
   let renderedDeckKey = '';
+  let realDeck = false;
   /** @type {{question:string, cards:any[], reading:string, answers: {mode:string, label:string, text:string, source?:string}[]}|null} */
   let activeReading = null;
   let pendingOffer = null;
@@ -518,10 +538,69 @@
   let polarityFrame = 'positive';
   let revealingDraw = null;
 
-  const pick = (items) => items[Math.floor(Math.random() * items.length)];
+  const pick = (items) => items[randomBelow(items.length)];
+
+  function randomBelow(limit) {
+    const size = Math.floor(Number(limit) || 0);
+    if (size <= 1) return 0;
+    const cryptoObj = globalThis.crypto;
+    if (!cryptoObj || typeof cryptoObj.getRandomValues !== 'function') {
+      return Math.floor(Math.random() * size);
+    }
+    const span = 0x100000000;
+    const cutoff = span - (span % size);
+    const buf = new Uint32Array(1);
+    let value = 0;
+    do {
+      cryptoObj.getRandomValues(buf);
+      value = buf[0];
+    } while (value >= cutoff);
+    return value % size;
+  }
+
+  function shuffleFigures(figures) {
+    const list = figures.slice();
+    for (let i = list.length - 1; i > 0; i -= 1) {
+      const j = randomBelow(i + 1);
+      const swap = list[i];
+      list[i] = list[j];
+      list[j] = swap;
+    }
+    return list;
+  }
+
+  function reshuffleDeck(slug) {
+    const key = packSlug(slug);
+    const figures = decksBySlug[key]?.figures;
+    if (!Array.isArray(figures) || !figures.length) {
+      delete shuffledDecks[key];
+      return;
+    }
+    shuffledDecks[key] = shuffleFigures(figures);
+  }
+
+  function reshuffleAll() {
+    Object.keys(decksBySlug).forEach((slug) => reshuffleDeck(slug));
+  }
+
+  function dealFigure(slug) {
+    const key = packSlug(slug);
+    if (!shuffledDecks[key]) reshuffleDeck(key);
+    const order = shuffledDecks[key] || [];
+    const used = new Set(
+      selected.filter((item) => packSlug(item.deck) === key).map((item) => item.figureId),
+    );
+    return order.find((figure) => figure && !used.has(figure.id)) || null;
+  }
 
   function t() {
     return copy[language];
+  }
+
+  function syncQuestionSend() {
+    if (!els.questionSend) return;
+    const empty = !(els.question?.value || '').trim();
+    els.questionSend.textContent = empty ? t().questionContinue : t().questionSend;
   }
 
   function randomVariant() {
@@ -766,6 +845,21 @@
 
   function currentPackSlug() {
     return packSlug(slotDef(currentSlotIndex())?.pack_slug || gameSlots[0]?.pack_slug || 'egi-orakulum');
+  }
+
+  function currentPackType() {
+    return slotDef(currentSlotIndex())?.pack_type || gameSlots[0]?.pack_type || 'tarot';
+  }
+
+  function figureName(figure) {
+    if (!figure) return '';
+    return language === 'en' ? (figure.en || figure.hu || figure.id || '') : (figure.hu || figure.en || figure.id || '');
+  }
+
+  function syncRealDeck() {
+    if (!els.realDeckButton) return;
+    els.realDeckButton.setAttribute('aria-pressed', realDeck ? 'true' : 'false');
+    els.realDeckButton.classList.toggle('is-on', realDeck);
   }
 
   function roman(n) {
@@ -1077,7 +1171,6 @@
   function applyCopy() {
     const text = t();
     const heading = gameDescription();
-    const hint = drawSequence().map((item) => slotTitle(item.index)).filter(Boolean).join(' → ') || text.hint;
     if (els.menuButton) els.menuButton.setAttribute('aria-label', text.navLabel);
     if (els.questionClose) els.questionClose.setAttribute('aria-label', text.questionClose);
     root.querySelectorAll('[data-aria="close"]').forEach((node) => {
@@ -1088,7 +1181,11 @@
     root.querySelector('.brand')?.setAttribute('aria-label', text.brandHome);
     root.querySelectorAll('.deck-card').forEach((button) => {
       const index = Number.parseInt(button.dataset.backIndex || '0', 10) || 0;
-      button.setAttribute('aria-label', text.cardLabel.replace(':n', String(index + 1).padStart(2, '0')));
+      const figure = realDeck ? currentDeck()?.figures?.[index] : null;
+      const label = figure ? figureName(figure) : text.cardLabel.replace(':n', String(index + 1).padStart(2, '0'));
+      button.setAttribute('aria-label', label);
+      const caption = button.querySelector('.deck-face-name');
+      if (caption && figure) caption.textContent = label;
     });
     const spreadName = language === 'en'
       ? (gameConfig.name_en || gameConfig.name || '')
@@ -1112,10 +1209,15 @@
     if (els.spreadOpen) els.spreadOpen.textContent = text.spreadChange;
     if (els.readingFollowupPick) els.readingFollowupPick.hidden = readingCategory !== 'N/A';
     if (els.spreadPicker && !els.spreadPicker.hidden) renderSpreadPicker();
+    if (els.packPicker && !els.packPicker.hidden) renderPackPicker();
+    syncRealDeck();
+    if (els.packPick) els.packPick.title = text.packPickTip;
+    if (els.realDeckButton) els.realDeckButton.title = text.realDeckTip;
     root.querySelectorAll('[data-copy]').forEach((node) => {
       const key = node.dataset.copy || '';
       if (text[key]) node.textContent = text[key];
     });
+    syncQuestionSend();
     root.querySelectorAll('[data-name-hu]').forEach((option) => {
       option.textContent = language === 'en'
         ? (option.dataset.nameEn || option.textContent)
@@ -1127,7 +1229,7 @@
     if (els.question) {
       els.question.placeholder = text.placeholder;
     }
-    if (els.hint) els.hint.innerHTML = `<span>☾</span>${hint}`;
+    if (els.hint) els.hint.textContent = '';
     els.resetButtons?.forEach((button) => {
       button.textContent = text.reset;
     });
@@ -1182,11 +1284,15 @@
   }
 
   function syncDeckSelection() {
+    const deck = currentDeck();
     [...els.slider.children].forEach((button) => {
       const index = Number.parseInt(button.dataset.backIndex || '-1', 10);
-      const chosenIndex = selected.findIndex(
-        (item) => packSlug(item.deck) === currentPackSlug() && item.backIndex === index
-      );
+      const figureId = realDeck ? deck?.figures?.[index]?.id : null;
+      const chosenIndex = selected.findIndex((item) => {
+        if (packSlug(item.deck) !== currentPackSlug()) return false;
+        if (realDeck) return Boolean(item.pickedFace) && item.figureId === figureId;
+        return !item.pickedFace && item.backIndex === index;
+      });
       const isSelected = chosenIndex >= 0;
       button.classList.toggle('is-selected', isSelected);
       button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
@@ -1211,7 +1317,7 @@
     if (!deck) return;
 
     const backSrc = cardBackSrc(currentPackSlug(), slotDef(currentSlotIndex()));
-    const deckKey = `${currentPackSlug()}:${deck.figures.length}:${backSrc}`;
+    const deckKey = `${currentPackSlug()}:${deck.figures.length}:${realDeck ? 'faces' : backSrc}`;
     if (!force && renderedDeckKey === deckKey && els.slider.children.length === deck.figures.length) {
       syncDeckSelection();
       return;
@@ -1220,14 +1326,18 @@
     renderedDeckKey = deckKey;
 
     for (let index = 0; index < deck.figures.length; index += 1) {
+      const figure = deck.figures[index];
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'deck-card';
+      button.className = `deck-card${realDeck ? ' is-face' : ''}`;
       button.setAttribute('role', 'listitem');
       button.setAttribute('aria-pressed', 'false');
-      button.setAttribute('aria-label', t().cardLabel.replace(':n', String(index + 1).padStart(2, '0')));
+      const label = realDeck ? figureName(figure) : t().cardLabel.replace(':n', String(index + 1).padStart(2, '0'));
+      button.setAttribute('aria-label', label);
       button.dataset.backIndex = String(index);
-      button.innerHTML = `<img src="${backSrc}" alt="" draggable="false" decoding="async">`;
+      const src = realDeck ? figureSrc(currentPackSlug(), figure.id, 'positive') : backSrc;
+      const caption = realDeck ? `<span class="deck-face-name">${escapeHtml(label)}</span>` : '';
+      button.innerHTML = `<img src="${src}" alt="" draggable="false" decoding="async">${caption}`;
       button.addEventListener('click', () => toggleBack(index));
       els.slider.appendChild(button);
     }
@@ -1458,12 +1568,13 @@
     }
     if (revealing || selected.length >= SLOT_COUNT) return;
     const deckKey = currentPackSlug();
-    if (selected.some((item) => packSlug(item.deck) === deckKey && item.backIndex === backIndex)) {
-      return;
-    }
-
     const deck = currentDeck();
     if (!deck) return;
+    const face = realDeck ? deck.figures[backIndex] : null;
+    if (realDeck && !face) return;
+    if (selected.some((item) => packSlug(item.deck) === deckKey && (realDeck ? item.figureId === face.id : item.backIndex === backIndex))) {
+      return;
+    }
 
     const slot = slotDef(currentSlotIndex());
     if (els.slotCoach) els.slotCoach.hidden = true;
@@ -1483,16 +1594,15 @@
       polaritySource = 'random';
     }
 
-    const used = selected.filter((item) => packSlug(item.deck) === deckKey).map((item) => item.figureId);
-    const available = deck.figures.filter((figure) => !used.includes(figure.id));
-    const pool = available.length ? available : deck.figures;
-    const figure = pick(pool);
+    const figure = realDeck ? face : dealFigure(deckKey);
+    if (!figure) return;
 
     const draw = {
       slotIndex: currentSlotIndex(),
       deck: deckKey,
       backIndex,
       figureId: figure.id,
+      pickedFace: Boolean(realDeck),
       celestialHelper: helper,
       helperPolarity: helper ? oracleFace(helper) : '',
       variant,
@@ -1520,6 +1630,7 @@
     revealing = false;
     hideReveal();
     selected = [];
+    Object.keys(shuffledDecks).forEach((slug) => delete shuffledDecks[slug]);
     lastReadingKey = '';
     activeReading = null;
     lockedQuestion = '';
@@ -2160,6 +2271,19 @@
       els.spreadBackPreview.src = src;
     }
 
+    els.packPick?.addEventListener('click', () => openPackPicker());
+    els.realDeckButton?.addEventListener('click', () => {
+      realDeck = !realDeck;
+      syncRealDeck();
+      renderDeck(true);
+    });
+    els.packPicker?.querySelector('[data-pack-picker-close]')?.addEventListener('click', () => closePackPicker());
+    els.packPickerList?.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-pack-slug]');
+      if (!button) return;
+      choosePack(button.dataset.packSlug || '');
+    });
+
     els.spreadOpen?.addEventListener('click', () => {
       if (!els.spreadPanel) return;
       els.spreadPanel.hidden = !els.spreadPanel.hidden;
@@ -2187,6 +2311,7 @@
         pendingGuestAction = null;
         setAuthModalOpen(false);
         if (els.spreadPanel) els.spreadPanel.hidden = true;
+        closePackPicker();
         hideCreditsWelcome();
         hideToast();
       }
@@ -2289,6 +2414,7 @@
         els.question.nextElementSibling.textContent = `${els.question.value.length}/280`;
       }
       updateDrawPrompt();
+      syncQuestionSend();
       clearTimeout(questionTimer);
       questionTimer = setTimeout(() => {
         if (selected.length === SLOT_COUNT) maybeRequestReading();
@@ -2369,6 +2495,7 @@
   }
 
   function startDraw() {
+    if (!selected.length) reshuffleAll();
     drawReady = true;
     els.deckWrap?.classList.remove('is-locked');
     if (els.questionModal) els.questionModal.hidden = true;
@@ -2388,6 +2515,7 @@
     }
     await Promise.all(responses.map(async (response, index) => {
       decksBySlug[slugs[index]] = await response.json();
+      reshuffleDeck(slugs[index]);
     }));
   }
 
@@ -2565,6 +2693,60 @@
     return String(value || '').replace(/[&<>"']/g, (char) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     }[char]));
+  }
+
+  function renderPackPicker() {
+    if (!els.packPickerList) return;
+    const type = currentPackType();
+    const options = (gameConfig.pack_options && gameConfig.pack_options[type]) || [];
+    const current = currentPackSlug();
+    if (!options.length) {
+      els.packPickerList.innerHTML = `<p>${escapeHtml(t().packPickerEmpty)}</p>`;
+      return;
+    }
+    els.packPickerList.innerHTML = options.map((pack) => {
+      const name = language === 'en' ? (pack.name_en || pack.name || pack.slug) : (pack.name_hu || pack.name || pack.slug);
+      const image = pack.preview ? `<img src="${escapeHtml(pack.preview)}" alt="">` : '';
+      const currentClass = pack.slug === current ? ' is-current' : '';
+      return `<button type="button" class="spread-pick-item${currentClass}" data-pack-slug="${escapeHtml(pack.slug)}">${image}<strong>${escapeHtml(name)}</strong></button>`;
+    }).join('');
+  }
+
+  function openPackPicker() {
+    renderPackPicker();
+    if (els.packPicker) els.packPicker.hidden = false;
+  }
+
+  function closePackPicker() {
+    if (els.packPicker) els.packPicker.hidden = true;
+  }
+
+  async function choosePack(slug) {
+    const type = currentPackType();
+    const options = (gameConfig.pack_options && gameConfig.pack_options[type]) || [];
+    const option = options.find((pack) => pack.slug === slug);
+    if (!option) return;
+    gameSlots.forEach((slot, index) => {
+      if ((slot.pack_type || '') !== type) return;
+      if (selected.some((draw) => draw.slotIndex === index)) return;
+      slot.pack_slug = slug;
+    });
+    if (!gameConfig.packs) gameConfig.packs = {};
+    if (!gameConfig.packs[slug]) {
+      gameConfig.packs[slug] = {
+        slug,
+        type,
+        polar_figures: Boolean(option.polar_figures),
+        card_back: '',
+      };
+    }
+    try {
+      await ensureDecks([{ pack_slug: slug }]);
+    } catch (error) {
+      return;
+    }
+    closePackPicker();
+    renderDeck(true);
   }
 
   function renderSpreadPicker() {

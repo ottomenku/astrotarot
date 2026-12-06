@@ -163,7 +163,8 @@ class AdminReadingLogTest extends TestCase
             'cards' => [],
         ]);
 
-        $this->postJson(route('reading.feedback'), [
+        $this->actingAs(User::factory()->create())
+            ->postJson(route('reading.feedback'), [
             'session_id' => $session->public_id,
             'rating' => 2,
             'verdict' => 'too_spiritual',

@@ -5,7 +5,7 @@
 
     @php
         $type = old('type', $pack->type ?: 'tarot');
-        $isFigure = in_array($type, ['tarot', 'oracle'], true);
+        $isFigure = in_array($type, \App\Models\CardPack::FIGURE_TYPES, true);
     @endphp
 
     <main class="card">
@@ -46,9 +46,9 @@
                 <div class="field">
                     <label for="type">{{ __('admin.packs.type') }}</label>
                     <select id="type" name="type" data-pack-type-field required>
-                        <option value="tarot" @selected($type === 'tarot')>{{ __('admin.packs.type_tarot') }}</option>
-                        <option value="oracle" @selected($type === 'oracle')>{{ __('admin.packs.type_oracle') }}</option>
-                        <option value="card_back" @selected($type === 'card_back')>{{ __('admin.packs.type_card_back') }}</option>
+                        @foreach (\App\Models\CardPack::TYPES as $packType)
+                            <option value="{{ $packType }}" @selected($type === $packType)>{{ __('admin.packs.type_'.$packType) }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="field">
@@ -231,7 +231,7 @@
             const meaning = document.querySelector('[data-meaning-group-field]');
             const sync = () => {
                 const value = type?.value;
-                const figure = value === 'tarot' || value === 'oracle';
+                const figure = value !== 'card_back';
                 if (asset) asset.hidden = figure;
                 if (skins) skins.hidden = !figure;
                 const cards = document.querySelector('[data-pack-cards]');

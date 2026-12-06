@@ -50,9 +50,19 @@ class ReadingFrontendContractTest extends TestCase
             ->assertSee('data-question-wrap', false)
             ->assertSee('data-question-pick', false)
             ->assertSee('data-spread-picker', false)
+            ->assertSee('data-pack-pick', false)
+            ->assertSee('data-real-deck', false)
+            ->assertSee('data-pack-picker', false)
+            ->assertSee('Pakli választás', false)
+            ->assertSee('Igazi pakli', false)
+            ->assertDontSee('data-hint', false)
+            ->assertDontSee('data-counter', false)
             ->assertSee('data-reading-followup-pick', false)
             ->assertSee('Kirakás választása', false)
-            ->assertSee('Ha üresen hagyod, csak egy általános kifejtést fogsz kapni.', false)
+            ->assertSee('Tedd fel a kérdésed, amire választ szeretnél kapni. Minél pontosabban leírod, annál pontosabb választ fogsz kapni.', false)
+            ->assertSee('Ha csak általános kifejtést szeretnél, hagyd üresen, és kattints a Tovább gombra!', false)
+            ->assertSee('>Tovább<', false)
+            ->assertDontSee('Ha üresen hagyod, csak egy általános kifejtést fogsz kapni.', false)
             ->assertSee('data-pack-base=', false)
             ->assertSee('data-game=', false)
             ->assertSee('card-pack', false)
@@ -99,8 +109,21 @@ class ReadingFrontendContractTest extends TestCase
         $this->assertStringContainsString('function sendReadingFeedback(', $js);
         $this->assertStringContainsString('feedbackTitle', $js);
         $this->assertStringContainsString('cardLabel', $js);
-        $this->assertStringContainsString('If you leave it empty, you will only get a general reading.', $js);
+        $this->assertStringContainsString('If you only want a general reading, leave this empty and click Continue.', $js);
+        $this->assertStringContainsString('questionContinue', $js);
         $this->assertStringContainsString('function renderSpreadPicker(', $js);
+        $this->assertStringContainsString('function choosePack(', $js);
+        $this->assertStringContainsString('realDeck ? face : dealFigure(deckKey)', $js);
+        $this->assertStringContainsString('Boolean(item.pickedFace) && item.figureId === figureId', $js);
+        $this->assertStringContainsString('!item.pickedFace && item.backIndex === index', $js);
+        $this->assertStringContainsString('function shuffleFigures(', $js);
+        $this->assertStringContainsString('cryptoObj.getRandomValues', $js);
+        $this->assertStringContainsString('packPick', $js);
+        $this->assertStringContainsString('realDeck', $js);
+        $this->assertStringContainsString('Itt választhatsz paklit ha nem az alapértelmezettet szeretnéd.', $js);
+        $this->assertStringContainsString('Ha fizikai paklival rakod ki, itt tudod kiválasztani a húzott lapokat és az LLM kifejti.', $js);
+        $this->assertStringContainsString('Choose a deck here if you would rather not use the default.', $js);
+        $this->assertStringContainsString('If you lay the cards with a physical deck, select the cards you drew here and the LLM will interpret them.', $js);
         $this->assertStringContainsString('is-slot-face', $js);
         $this->assertStringContainsString('data-spread-blurb', $js);
         $this->assertStringContainsString('spreadPick', $js);

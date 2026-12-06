@@ -19,7 +19,7 @@ final class GypsyCardMeaningCatalog
                 'name_en' => 'Gypsy fortune cards',
                 'description_hu' => 'A hagyományos 36 lapos cigánykártya jelentései.',
                 'description_en' => 'Meanings for the traditional 36-card gypsy fortune deck.',
-                'type' => CardPack::TYPE_TAROT,
+                'type' => CardPack::TYPE_CIGANY,
                 'owner_id' => null,
             ],
         );

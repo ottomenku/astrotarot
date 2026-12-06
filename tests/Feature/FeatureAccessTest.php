@@ -265,4 +265,45 @@ class FeatureAccessTest extends TestCase
             ->assertDontSee('credits_50', false)
             ->assertSee(__('messages.account_packs_lead_open'), false);
     }
+
+    public function test_expired_or_future_premium_is_treated_as_base(): void
+    {
+        $expired = User::factory()->create([
+            'plan' => 'premium',
+            'plan_started_at' => now()->subMonths(2),
+            'plan_expires_at' => now()->subDay(),
+        ]);
+        $future = User::factory()->create([
+            'plan' => 'premium',
+            'plan_started_at' => now()->addDay(),
+            'plan_expires_at' => now()->addMonth(),
+        ]);
+
+        $this->actingAs($expired)->get(route('readings.history'))->assertForbidden();
+        $this->actingAs($future)->get(route('readings.history'))->assertForbidden();
+    }
+
+    public function test_premium_inside_its_term_stays_open(): void
+    {
+        $user = User::factory()->create([
+            'plan' => 'premium',
+            'plan_months' => 1,
+            'plan_started_at' => now()->subDay(),
+            'plan_expires_at' => now()->addMonth(),
+        ]);
+
+        $this->actingAs($user)->get(route('readings.history'))->assertOk();
+    }
+
+    public function test_test_mode_lets_base_users_use_pro_features(): void
+    {
+        app(AppSettings::class)->putMany([
+            AppSettings::PAID_FEATURES_MODE => AppSettings::PAID_MODE_TEST,
+            AppSettings::PAID_FEATURES_ENABLED => '1',
+        ]);
+
+        $base = User::factory()->create(['plan' => 'free', 'role' => \App\Enums\Role::User]);
+
+        $this->actingAs($base)->get(route('readings.history'))->assertOk();
+    }
 }

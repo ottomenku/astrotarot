@@ -36,11 +36,15 @@ class CardPackController extends Controller
             'is_active' => true,
             'is_default' => false,
             'sort_order' => (int) CardPack::query()->max('sort_order') + 1,
-            'card_count' => $type === CardPack::TYPE_TAROT || $type === CardPack::TYPE_ORACLE ? 0 : 1,
+            'card_count' => in_array($type, CardPack::FIGURE_TYPES, true) ? 0 : 1,
             'owner' => 'AstroTarot',
             'meaning_group_id' => MeaningGroup::query()
                 ->where('type', $type)
-                ->whereIn('slug', $type === CardPack::TYPE_ORACLE ? ['base-orakulum'] : ['base-tarot'])
+                ->whereIn('slug', match ($type) {
+                    CardPack::TYPE_ORACLE => ['base-orakulum'],
+                    CardPack::TYPE_CIGANY => ['ciganykartya'],
+                    default => ['base-tarot'],
+                })
                 ->value('id'),
         ])));
     }

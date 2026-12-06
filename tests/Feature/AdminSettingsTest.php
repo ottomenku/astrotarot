@@ -46,6 +46,35 @@ class AdminSettingsTest extends TestCase
             ->assertRedirect(route('admin.settings.edit'));
 
         $this->assertTrue(app(AppSettings::class)->paidFeaturesEnabled());
+        $this->assertFalse(app(AppSettings::class)->paidFeaturesTestMode());
+    }
+
+    public function test_admin_can_choose_paid_feature_test_mode(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.settings.edit'))
+            ->assertOk()
+            ->assertSee('name="paid_features_mode"', false)
+            ->assertSee(__('admin.settings.paid_features_enabled'), false)
+            ->assertSee(__('admin.settings.paid_features_test'), false);
+
+        $this->actingAs($admin)
+            ->put(route('admin.settings.update'), [
+                'min_question_chars' => 10,
+                'site_enabled' => '1',
+                'registration_enabled' => '1',
+                'llm_enabled' => '1',
+                'paid_features_mode' => AppSettings::PAID_MODE_TEST,
+                'llm_route' => AppSettings::LLM_ROUTE_OPENAI,
+            ])
+            ->assertRedirect(route('admin.settings.edit'));
+
+        $settings = app(AppSettings::class);
+        $this->assertSame(AppSettings::PAID_MODE_TEST, $settings->paidFeaturesMode());
+        $this->assertTrue($settings->paidFeaturesEnabled());
+        $this->assertTrue($settings->paidFeaturesTestMode());
     }
 
     public function test_admin_can_update_and_reset_prompts(): void

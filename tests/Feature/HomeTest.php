@@ -44,7 +44,7 @@ class HomeTest extends TestCase
             ->assertDontSee('href="'.route('blog.index').'" class="landing-login-link"', false);
     }
 
-    public function test_guest_can_open_the_draw_from_the_landing(): void
+    public function test_guest_draw_opens_the_registration_form_instead_of_the_deck(): void
     {
         Template::factory()->create([
             'name' => 'Art Deco',
@@ -52,30 +52,15 @@ class HomeTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->mock(CardDrawProfileService::class, function ($mock) {
-            $mock->shouldReceive('forNow')->once()->andReturn([
-                'sun_sign' => 'leo',
-                'element' => 'tűz',
-                'modality' => 'fő',
-                'tone' => 'pozitív',
-                'variant' => 'positive',
-                'tones' => ['pozitív', 'pozitív'],
-                'variants' => ['positive', 'positive'],
-                'slots' => ['leo', 'fire'],
-                'chart_mode' => 'now',
-                'datetime_utc' => '2026-08-10T12:00:00Z',
-            ]);
-        });
-
         $this->get(route('home', ['draw' => 1]))
             ->assertOk()
-            ->assertSee('data-deck-slider', false)
-            ->assertSee('data-spread-kicker', false)
-            ->assertSee(__('messages.spread_change'), false)
-            ->assertDontSee(__('messages.landing_title'), false);
+            ->assertSee(__('messages.landing_title'), false)
+            ->assertSee('data-auth-start="register"', false)
+            ->assertSee(__('messages.register'), false)
+            ->assertDontSee('data-deck-slider', false);
     }
 
-    public function test_guest_can_switch_the_selected_spread(): void
+    public function test_member_can_switch_the_selected_spread(): void
     {
         Template::factory()->create([
             'slug' => 'art-deco',
@@ -96,19 +81,23 @@ class HomeTest extends TestCase
             'place' => 1,
         ]);
 
-        $this->get(route('home', [
-            'draw' => 1,
+        $user = \App\Models\User::factory()->create();
+
+        $this->actingAs($user)->get(route('home', [
             'spread' => 1,
             'game' => $game->id,
             'pack_tarot' => 'tarot',
-        ]))->assertRedirect(route('home', ['draw' => 1]));
+        ]))->assertRedirect(route('home'));
 
-        $html = $this->get(route('home', ['draw' => 1]))
+        $html = $this->actingAs($user)->get(route('home'))
             ->assertOk()
             ->assertSee('name="game"', false)
             ->getContent();
         $this->assertSelectedSpread($html, 'Egylapos próba');
-        $this->assertDatabaseCount('user_spread_preferences', 0);
+        $this->assertDatabaseHas('user_spread_preferences', [
+            'user_id' => $user->id,
+            'game_id' => $game->id,
+        ]);
     }
 
     public function test_saved_spread_belongs_only_to_that_user(): void
@@ -219,23 +208,23 @@ class HomeTest extends TestCase
             'draw_order' => 2,
         ]);
 
-        $this->get(route('home', [
-            'draw' => 1,
+        $user = \App\Models\User::factory()->create();
+
+        $this->actingAs($user)->get(route('home', [
             'spread' => 1,
             'game' => $game->id,
         ]))->assertRedirect();
 
-        $kept = $this->slotPacks($this->get(route('home', ['draw' => 1]))->assertOk()->getContent());
+        $kept = $this->slotPacks($this->actingAs($user)->get(route('home'))->assertOk()->getContent());
         $this->assertSame(['tarot', 'anime-tarot'], $kept);
 
-        $this->get(route('home', [
-            'draw' => 1,
+        $this->actingAs($user)->get(route('home', [
             'spread' => 1,
             'game' => $game->id,
             'pack_tarot' => 'tacsko-tarot',
         ]))->assertRedirect();
 
-        $overridden = $this->slotPacks($this->get(route('home', ['draw' => 1]))->assertOk()->getContent());
+        $overridden = $this->slotPacks($this->actingAs($user)->get(route('home'))->assertOk()->getContent());
         $this->assertSame(['tacsko-tarot', 'tacsko-tarot'], $overridden);
     }
 

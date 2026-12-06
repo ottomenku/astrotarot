@@ -125,6 +125,7 @@ class GameConfigService
                 'name_hu' => (string) $pack->name_hu,
                 'name_en' => (string) $pack->name_en,
                 'preview' => $pack->previewUrl(),
+                'polar_figures' => CardPackCatalog::hasPolarFigures($pack->slug),
             ])->values()->all();
         }
 

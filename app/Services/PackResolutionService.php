@@ -84,6 +84,12 @@ class PackResolutionService
         }
 
         $resolved = $this->resolveRule($user, $rule);
+        $slug = CardPackCatalog::canonicalize($deck);
+        $pack = CardPack::query()->active()->figure()->where('slug', $slug)->first();
+        if ($pack !== null && $pack->type === $resolved['type']) {
+            return $pack->slug;
+        }
+
         $sessionSlug = $this->spreadPackSlug($user, (string) $resolved['type']);
         if ($sessionSlug !== '') {
             $sessionPack = CardPack::query()->active()->figure()->where('slug', $sessionSlug)->first();
@@ -92,17 +98,7 @@ class PackResolutionService
             }
         }
 
-        $slug = CardPackCatalog::canonicalize($deck);
-        if (! $this->features->can($user, FeatureCatalog::PACKS_CHOOSE)) {
-            return $resolved['slug'];
-        }
-
-        $pack = CardPack::query()->active()->figure()->where('slug', $slug)->first();
-        if ($pack === null || $pack->type !== $resolved['type']) {
-            return $resolved['slug'];
-        }
-
-        return $pack->slug;
+        return $resolved['slug'];
     }
 
     /**

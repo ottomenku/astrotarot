@@ -124,6 +124,9 @@ class FeatureAccessService
 
         $cost = max(0, (int) $rule->credit_cost);
         $userPackage = $user->planKey();
+        if ($this->settings->paidFeaturesTestMode() && $userPackage === CreditService::PLAN_FREE) {
+            $userPackage = CreditService::PLAN_PREMIUM;
+        }
         $hasPackage = $rule->packages->isEmpty()
             || $rule->packages->contains(fn ($package) => $package->slug === $userPackage);
         $hasCredits = $cost === 0 || (int) $user->credits >= $cost;

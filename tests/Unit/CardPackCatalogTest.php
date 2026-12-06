@@ -21,6 +21,7 @@ class CardPackCatalogTest extends TestCase
         $this->assertContains('tacsko-orakulum', $slugs);
         $this->assertContains('tacsko-tarot', $slugs);
         $this->assertContains('egi-orakulum-ls', $slugs);
+        $this->assertContains('egyiptomi-tarot', $slugs);
         $this->assertTrue(CardPackCatalog::hasPolarFigures('anime-orakulum'));
         $this->assertTrue(CardPackCatalog::hasPolarFigures('anime-tarot'));
         $this->assertFalse(CardPackCatalog::hasPolarFigures('cosplay-orakulum'));
@@ -28,6 +29,7 @@ class CardPackCatalogTest extends TestCase
         $this->assertFalse(CardPackCatalog::hasPolarFigures('tacsko-orakulum'));
         $this->assertFalse(CardPackCatalog::hasPolarFigures('tacsko-tarot'));
         $this->assertTrue(CardPackCatalog::hasPolarFigures('egi-orakulum-ls'));
+        $this->assertFalse(CardPackCatalog::hasPolarFigures('egyiptomi-tarot'));
     }
 
     public function test_aliases_legacy_deck_keys(): void
@@ -74,6 +76,14 @@ class CardPackCatalogTest extends TestCase
         $this->assertSame(
             'card-pack/tacsko-orakulum/figures/sun.png',
             CardPackCatalog::figureRelative('tacsko-orakulum', 'sun')
+        );
+        $this->assertSame(
+            'card-pack/egyiptomi-tarot/figures/00-the-fool.png',
+            CardPackCatalog::figureRelative('egyiptomi-tarot', '00-the-fool')
+        );
+        $this->assertSame(
+            'card-pack/egyiptomi-tarot/figures/wands-ace.png',
+            CardPackCatalog::figureRelative('egyiptomi-tarot', 'wands-ace')
         );
     }
 }

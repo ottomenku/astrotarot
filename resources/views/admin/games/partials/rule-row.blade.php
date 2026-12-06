@@ -81,8 +81,9 @@
         <div class="field">
             <label>{{ __('admin.games.pack_type') }}</label>
             <select name="rules[{{ $index }}][pack_type]" data-pack-type required>
-                <option value="tarot" @selected($selectedType === 'tarot')>{{ __('admin.packs.type_tarot') }}</option>
-                <option value="oracle" @selected($selectedType === 'oracle')>{{ __('admin.packs.type_oracle') }}</option>
+                @foreach (\App\Models\CardPack::FIGURE_TYPES as $packType)
+                    <option value="{{ $packType }}" @selected($selectedType === $packType)>{{ __('admin.packs.type_'.$packType) }}</option>
+                @endforeach
             </select>
         </div>
     </div>

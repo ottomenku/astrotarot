@@ -21,12 +21,16 @@ class HomeController extends Controller
     public function __invoke(Request $request, CardDrawProfileService $drawProfile, AppSettings $settings, GameConfigService $games): View|RedirectResponse
     {
         if ($request->boolean('spread')) {
+            $packs = [];
+            foreach (CardPack::FIGURE_TYPES as $type) {
+                $slug = trim((string) $request->input('pack_'.$type, ''));
+                if ($slug !== '') {
+                    $packs[$type] = $slug;
+                }
+            }
             $selection = [
                 'game' => $request->integer('game') ?: null,
-                'packs' => array_filter([
-                    CardPack::TYPE_ORACLE => trim((string) $request->input('pack_oracle', '')),
-                    CardPack::TYPE_TAROT => trim((string) $request->input('pack_tarot', '')),
-                ], fn (string $slug): bool => $slug !== ''),
+                'packs' => $packs,
                 'back' => $request->integer('back') ?: null,
             ];
             if ($request->user() !== null) {
@@ -44,11 +48,13 @@ class HomeController extends Controller
             ->first();
 
         $landingView = $template ? "templates.{$template->slug}.landing" : null;
-        if (! auth()->check() && $landingView && view()->exists($landingView) && ! request()->boolean('draw')) {
+        if (! auth()->check() && $landingView && view()->exists($landingView)) {
             return view($landingView, [
                 'template' => $template,
                 'assetBase' => asset("templates/{$template->slug}"),
                 'registrationEnabled' => $settings->registrationEnabled(),
+                'authOpen' => $request->boolean('draw'),
+                'authStartTab' => $request->boolean('draw') ? 'register' : 'login',
             ]);
         }
 

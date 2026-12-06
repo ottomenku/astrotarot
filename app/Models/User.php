@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Services\CreditService;
 use App\Services\FeatureAccessService;
 use App\Support\FeatureCatalog;
 use Database\Factories\UserFactory;
@@ -41,6 +42,8 @@ class User extends Authenticatable
         'last_daily_credit_at',
         'last_monthly_credit_at',
         'plan_started_at',
+        'plan_expires_at',
+        'plan_months',
         'template_id',
         'terms_accepted_at',
         'privacy_accepted_at',
@@ -67,6 +70,8 @@ class User extends Authenticatable
             'last_daily_credit_at' => 'datetime',
             'last_monthly_credit_at' => 'datetime',
             'plan_started_at' => 'datetime',
+            'plan_expires_at' => 'datetime',
+            'plan_months' => 'integer',
             'terms_accepted_at' => 'datetime',
             'privacy_accepted_at' => 'datetime',
             'anonymized_at' => 'datetime',
@@ -153,7 +158,18 @@ class User extends Authenticatable
 
     public function planKey(): string
     {
-        return $this->plan ?: 'free';
+        $plan = $this->plan ?: 'free';
+        if (! in_array($plan, [CreditService::PLAN_PREMIUM, CreditService::PLAN_EXPERT], true)) {
+            return CreditService::PLAN_FREE;
+        }
+        if ($this->plan_started_at !== null && $this->plan_started_at->isFuture()) {
+            return CreditService::PLAN_FREE;
+        }
+        if ($this->plan_expires_at !== null && $this->plan_expires_at->isPast()) {
+            return CreditService::PLAN_FREE;
+        }
+
+        return $plan;
     }
 
     public function usesPasswordLogin(): bool

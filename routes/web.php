@@ -24,6 +24,7 @@ use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BlogLikeController;
 use App\Http\Controllers\CreditPackageController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\HowtoController;
 use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PackPreferenceController;
@@ -45,25 +46,28 @@ Route::get('/promo', PromoShareController::class)->name('promo.share');
 
 Route::get('/locale/{locale}', LocaleController::class)->name('locale.switch');
 
-Route::post('/reading/classify', ReadingClassifyController::class)
-    ->middleware(['throttle:12,1'])
-    ->name('reading.classify');
+Route::middleware('auth')->group(function () {
+    Route::post('/reading/classify', ReadingClassifyController::class)
+        ->middleware(['throttle:12,1'])
+        ->name('reading.classify');
 
-Route::post('/reading/choose-spread', ReadingChooseSpreadController::class)
-    ->middleware(['throttle:12,1'])
-    ->name('reading.choose-spread');
+    Route::post('/reading/choose-spread', ReadingChooseSpreadController::class)
+        ->middleware(['throttle:12,1'])
+        ->name('reading.choose-spread');
 
-Route::post('/reading', ReadingController::class)
-    ->middleware(['throttle:8,1'])
-    ->name('reading');
+    Route::post('/reading', ReadingController::class)
+        ->middleware(['throttle:8,1'])
+        ->name('reading');
 
-Route::post('/reading/feedback', ReadingFeedbackController::class)
-    ->middleware(['throttle:20,1'])
-    ->name('reading.feedback');
+    Route::post('/reading/feedback', ReadingFeedbackController::class)
+        ->middleware(['throttle:20,1'])
+        ->name('reading.feedback');
+});
 
 Route::get('/aszf', [LegalPageController::class, 'terms'])->name('legal.terms');
 Route::get('/adatkezeles', [LegalPageController::class, 'privacy'])->name('legal.privacy');
 Route::get('/kapcsolat', [LegalPageController::class, 'contact'])->name('legal.contact');
+Route::get('/howto', HowtoController::class)->name('howto');
 
 Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('/blog/{post}', [BlogController::class, 'show'])->name('blog.show');

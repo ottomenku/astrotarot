@@ -10,7 +10,7 @@
                 <select name="view_as" onchange="this.form.submit()">
                     <option value="admin" @selected(($viewAsRole ?? 'admin') === 'admin')>Admin</option>
                     <option value="noname" @selected(($viewAsRole ?? '') === 'noname')>Noname</option>
-                    <option value="user" @selected(($viewAsRole ?? '') === 'user')>User</option>
+                    <option value="user" @selected(($viewAsRole ?? '') === 'user')>Base</option>
                     <option value="pro" @selected(($viewAsRole ?? '') === 'pro')>Pro</option>
                     <option value="expert" @selected(($viewAsRole ?? '') === 'expert')>Expert</option>
                     <option value="logout">{{ __('messages.logout') }}</option>

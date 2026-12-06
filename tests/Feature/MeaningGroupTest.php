@@ -75,6 +75,8 @@ class MeaningGroupTest extends TestCase
     {
         $group = MeaningGroup::query()->where('slug', GypsyCardMeaningCatalog::SLUG)->firstOrFail();
 
+        $this->assertSame(CardPack::TYPE_CIGANY, $group->type);
+        $this->assertSame(CardPack::TYPE_CIGANY, CardPack::query()->where('slug', 'cigany-kartya')->value('type'));
         $this->assertSame('Cigánykártya', $group->name_hu);
         $this->assertSame(36, $group->entries()->count());
         $this->assertSame('Örömteli fordulat.', $group->entries()->where('figure_id', 'ajandek')->value('description_hu'));

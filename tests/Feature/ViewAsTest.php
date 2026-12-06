@@ -33,7 +33,7 @@ class ViewAsTest extends TestCase
             ->assertOk()
             ->assertSee('name="view_as"', false)
             ->assertSee('>Noname<', false)
-            ->assertSee('>User<', false)
+            ->assertSee('>Base<', false)
             ->assertSee('>Pro<', false)
             ->assertSee('>Expert<', false)
             ->assertSee('>'.__('messages.logout').'<', false)

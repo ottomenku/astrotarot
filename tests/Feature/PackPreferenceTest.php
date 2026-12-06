@@ -18,18 +18,20 @@ class PackPreferenceTest extends TestCase
     public function test_free_user_sees_pack_picker_but_cannot_save_choices(): void
     {
         $user = User::factory()->create(['plan' => 'free']);
-        $cigany = CardPack::query()->where('slug', 'cigany-kartya')->firstOrFail();
+        $anime = CardPack::query()->where('slug', 'anime-tarot')->firstOrFail();
 
         $this->actingAs($user)
             ->get(route('account.show'))
             ->assertOk()
             ->assertSee(__('messages.account_packs'), false)
-            ->assertSee(__('messages.account_packs_locked'), false);
+            ->assertSee(__('messages.account_packs_locked'), false)
+            ->assertSee(__('admin.packs.type_cigany'), false)
+            ->assertSee(__('admin.packs.type_egyeb'), false);
 
         $this->actingAs($user)
             ->post(route('account.packs.update'), [
                 'figures' => [
-                    CardPack::TYPE_TAROT => $cigany->id,
+                    CardPack::TYPE_TAROT => $anime->id,
                 ],
             ])
             ->assertRedirect(route('account.show'));
@@ -42,7 +44,7 @@ class PackPreferenceTest extends TestCase
     public function test_premium_user_can_save_and_clear_pack_choices(): void
     {
         $user = User::factory()->create(['plan' => 'premium']);
-        $cigany = CardPack::query()->where('slug', 'cigany-kartya')->firstOrFail();
+        $anime = CardPack::query()->where('slug', 'anime-tarot')->firstOrFail();
         $back = CardPack::factory()->cardBack()->create();
 
         $this->actingAs($user)
@@ -56,7 +58,7 @@ class PackPreferenceTest extends TestCase
         $this->actingAs($user)
             ->post(route('account.packs.update'), [
                 'figures' => [
-                    CardPack::TYPE_TAROT => $cigany->id,
+                    CardPack::TYPE_TAROT => $anime->id,
                 ],
                 'card_back' => $back->id,
             ])
@@ -67,7 +69,7 @@ class PackPreferenceTest extends TestCase
             'user_id' => $user->id,
             'role' => UserPackPreference::ROLE_FIGURE,
             'pack_type' => CardPack::TYPE_TAROT,
-            'card_pack_id' => $cigany->id,
+            'card_pack_id' => $anime->id,
         ]);
         $this->assertDatabaseHas('user_pack_preferences', [
             'user_id' => $user->id,
@@ -115,20 +117,22 @@ class PackPreferenceTest extends TestCase
         $this->assertFalse($freeConfig['can_choose_packs']);
 
         $premium = User::factory()->create(['plan' => 'premium']);
-        $cigany = CardPack::query()->where('slug', 'cigany-kartya')->firstOrFail();
+        $anime = CardPack::query()->where('slug', 'anime-tarot')->firstOrFail();
         UserPackPreference::query()->create([
             'user_id' => $premium->id,
             'role' => UserPackPreference::ROLE_FIGURE,
             'pack_type' => CardPack::TYPE_TAROT,
-            'card_pack_id' => $cigany->id,
+            'card_pack_id' => $anime->id,
         ]);
 
         $this->actingAs($premium);
         $chosen = $service->toArray($game, 'hu');
         $this->assertTrue($chosen['can_choose_packs']);
         $this->assertSame('egi-orakulum', $chosen['slots'][0]['pack_slug']);
-        $this->assertSame('cigany-kartya', $chosen['slots'][1]['pack_slug']);
-        $this->assertArrayHasKey('card_back', $chosen['packs']['cigany-kartya']);
+        $this->assertSame('anime-tarot', $chosen['slots'][1]['pack_slug']);
+        $this->assertArrayHasKey('card_back', $chosen['packs']['anime-tarot']);
+        $this->assertArrayHasKey('cigany', $chosen['pack_options']);
+        $this->assertArrayHasKey('egyeb', $chosen['pack_options']);
     }
 
     public function test_allowed_deck_blocks_pack_spoofing_without_premium(): void
@@ -139,9 +143,11 @@ class PackPreferenceTest extends TestCase
         $free = User::factory()->create(['plan' => 'free']);
         $this->assertSame('tarot', $packs->allowedDeck($free, $game, 1, 'cigany-kartya'));
         $this->assertSame('egi-orakulum', $packs->allowedDeck($free, $game, 0, 'tarot'));
+        $this->assertSame('anime-tarot', $packs->allowedDeck($free, $game, 1, 'anime-tarot'));
 
         $premium = User::factory()->create(['plan' => 'premium']);
-        $this->assertSame('cigany-kartya', $packs->allowedDeck($premium, $game, 1, 'cigany-kartya'));
+        $this->assertSame('tarot', $packs->allowedDeck($premium, $game, 1, 'cigany-kartya'));
+        $this->assertSame('anime-tarot', $packs->allowedDeck($premium, $game, 1, 'anime-tarot'));
         $this->assertSame('tarot', $packs->allowedDeck($premium, $game, 1, 'egi-orakulum'));
     }
 }

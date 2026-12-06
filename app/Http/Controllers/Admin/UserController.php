@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\CreditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -122,7 +123,7 @@ class UserController extends Controller
      */
     private function validated(Request $request, ?User $user = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => [
                 'required',
@@ -137,6 +138,31 @@ class UserController extends Controller
             ],
             'role' => ['required', Rule::enum(Role::class)],
             'template_id' => ['nullable', 'integer', 'exists:templates,id'],
+            'plan_months' => ['nullable', 'integer', Rule::in([1, 3, 12])],
+            'plan_started_at' => ['nullable', 'date'],
+            'plan_expires_at' => ['nullable', 'date'],
         ]);
+
+        $role = Role::from($data['role']);
+        if (in_array($role, [Role::Pro, Role::Expert], true)) {
+            $request->validate([
+                'plan_months' => ['required', 'integer', Rule::in([1, 3, 12])],
+                'plan_started_at' => ['required', 'date'],
+                'plan_expires_at' => ['required', 'date', 'after_or_equal:plan_started_at'],
+            ]);
+            $data['plan'] = $role === Role::Pro ? CreditService::PLAN_PREMIUM : CreditService::PLAN_EXPERT;
+            $data['plan_months'] = (int) $request->input('plan_months');
+            $data['plan_started_at'] = Carbon::parse((string) $request->input('plan_started_at'))->startOfDay();
+            $data['plan_expires_at'] = Carbon::parse((string) $request->input('plan_expires_at'))->endOfDay();
+        } elseif ($role === Role::User) {
+            $data['plan'] = CreditService::PLAN_FREE;
+            $data['plan_months'] = null;
+            $data['plan_started_at'] = null;
+            $data['plan_expires_at'] = null;
+        } else {
+            unset($data['plan_months'], $data['plan_started_at'], $data['plan_expires_at']);
+        }
+
+        return $data;
     }
 }

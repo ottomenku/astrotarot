@@ -54,6 +54,7 @@ class RestrictGuestsWhenRegistrationClosed
                 'legal.terms',
                 'legal.privacy',
                 'legal.contact',
+                'howto',
                 'blog.index',
                 'blog.show',
                 'blog.like',

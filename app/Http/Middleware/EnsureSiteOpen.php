@@ -53,6 +53,7 @@ class EnsureSiteOpen
             'aszf',
             'adatkezeles',
             'kapcsolat',
+            'howto',
             'register/legal',
             'admin',
             'admin/*',

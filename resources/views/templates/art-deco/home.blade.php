@@ -104,6 +104,7 @@
                 </p>
                 @php $menuIndex = 1; @endphp
                 <a href="{{ route('blog.index') }}"><span>{{ str_pad((string) $menuIndex++, 2, '0', STR_PAD_LEFT) }}</span>{{ __('messages.blog_title') }}<b>↗</b></a>
+                <a href="{{ route('howto') }}"><span>{{ str_pad((string) $menuIndex++, 2, '0', STR_PAD_LEFT) }}</span>{{ __('messages.footer_howto') }}<b>↗</b></a>
                 @if($realAdmin)
                     <a href="{{ route('admin.ephemeris.index') }}"><span>{{ str_pad((string) $menuIndex++, 2, '0', STR_PAD_LEFT) }}</span>Admin<b>↗</b></a>
                 @endif
@@ -128,7 +129,8 @@
                 @endif
             @else
                 <a href="{{ route('blog.index') }}"><span>01</span>{{ __('messages.blog_title') }}<b>↗</b></a>
-                <button type="button" data-auth-open><span>02</span>{{ __('messages.login') }}<b>↗</b></button>
+                <a href="{{ route('howto') }}"><span>02</span>{{ __('messages.footer_howto') }}<b>↗</b></a>
+                <button type="button" data-auth-open><span>03</span>{{ __('messages.login') }}<b>↗</b></button>
                 @include('partials.view-as-switch', ['withAdminLink' => true])
             @endauth
         </nav>
@@ -148,15 +150,15 @@
     <div class="flow-modal" data-question-modal>
         <form class="flow-modal-card" data-question-form>
             <button type="button" class="flow-modal-close" data-question-close data-aria="close" aria-label="{{ __('messages.close') }}">×</button>
-            <h2 data-copy="questionHeading">Tedd fel a kérdésed, amire választ szeretnél kapni. Minél pontosabban leírod, annál pontosabb választ fogsz kapni. Ha üresen hagyod, csak egy általános kifejtést fogsz kapni.</h2>
+            <h2 data-copy="questionHeading">Tedd fel a kérdésed, amire választ szeretnél kapni. Minél pontosabban leírod, annál pontosabb választ fogsz kapni.</h2>
             <label class="question-field" data-question-wrap>
-                <textarea data-question rows="4" maxlength="280"></textarea>
+                <textarea data-question rows="4" maxlength="280" placeholder="Mi az, amire most igazán szeretnél választ kapni? Ha csak általános kifejtést szeretnél, hagyd üresen, és kattints a Tovább gombra!"></textarea>
                 <span>0/280</span>
             </label>
             <p class="flow-note" data-question-note></p>
             <div class="flow-modal-actions">
                 <button type="button" class="spread-pick-open" data-question-pick data-copy="spreadPick">Kirakás választása</button>
-                <button type="submit" data-question-send data-copy="questionSend">Küldés</button>
+                <button type="submit" data-question-send data-copy="questionSend">Tovább</button>
             </div>
         </form>
     </div>
@@ -166,6 +168,14 @@
             <button type="button" class="flow-modal-close" data-spread-picker-close data-aria="close" aria-label="{{ __('messages.close') }}">×</button>
             <h2 data-copy="spreadPickerTitle">Válassz kirakást</h2>
             <div data-spread-picker-list></div>
+        </div>
+    </div>
+
+    <div class="flow-modal" data-pack-picker hidden>
+        <div class="flow-modal-card spread-picker-card">
+            <button type="button" class="flow-modal-close" data-pack-picker-close data-aria="close" aria-label="{{ __('messages.close') }}">×</button>
+            <h2 data-copy="packPickerTitle">Válassz paklit</h2>
+            <div data-pack-picker-list></div>
         </div>
     </div>
 
@@ -308,9 +318,11 @@
                 </div>
             </form>
             <div class="question-meta">
-                <p class="field-hint" data-hint></p>
+                <div class="deck-tools">
+                    <button type="button" class="deck-tool" data-pack-pick data-copy="packPick" title="Itt választhatsz paklit ha nem az alapértelmezettet szeretnéd.">Pakli választás</button>
+                    <button type="button" class="deck-tool" data-real-deck data-copy="realDeck" aria-pressed="false" title="Ha fizikai paklival rakod ki, itt tudod kiválasztani a húzott lapokat és az LLM kifejti.">Igazi pakli</button>
+                </div>
                 <x-feature-marks feature="reading.initial" />
-                <span class="selection-count" data-counter></span>
             </div>
         </div>
 

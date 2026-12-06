@@ -66,19 +66,25 @@
 
             <fieldset class="field" style="border:0;padding:0;margin:0 0 1.25rem">
                 <legend style="font-weight:600;margin-bottom:.5rem">{{ __('admin.settings.paid_features') }}</legend>
-                <label style="display:flex;align-items:flex-start;gap:.6rem;margin:.55rem 0">
-                    <input
-                        type="checkbox"
-                        name="paid_features_enabled"
-                        value="1"
-                        @checked(old('paid_features_enabled', $paidFeaturesEnabled))
-                        style="width:auto;margin-top:.25rem"
-                    >
-                    <span>
-                        <strong>{{ __('admin.settings.paid_features_enabled') }}</strong>
-                        <span class="muted"> — {{ __('admin.settings.paid_features_enabled_hint') }}</span>
-                    </span>
-                </label>
+                @foreach ([
+                    \App\Services\AppSettings::PAID_MODE_OFF => ['paid_features_off', 'paid_features_off_hint'],
+                    \App\Services\AppSettings::PAID_MODE_ON => ['paid_features_enabled', 'paid_features_enabled_hint'],
+                    \App\Services\AppSettings::PAID_MODE_TEST => ['paid_features_test', 'paid_features_test_hint'],
+                ] as $value => [$labelKey, $hintKey])
+                    <label style="display:flex;align-items:flex-start;gap:.6rem;margin:.55rem 0">
+                        <input
+                            type="radio"
+                            name="paid_features_mode"
+                            value="{{ $value }}"
+                            @checked(old('paid_features_mode', $paidFeaturesMode) === $value)
+                            style="width:auto;margin-top:.25rem"
+                        >
+                        <span>
+                            <strong>{{ __('admin.settings.'.$labelKey) }}</strong>
+                            <span class="muted"> — {{ __('admin.settings.'.$hintKey) }}</span>
+                        </span>
+                    </label>
+                @endforeach
             </fieldset>
 
             <fieldset class="field" style="border:0;padding:0;margin:0 0 1.25rem">

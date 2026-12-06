@@ -86,7 +86,7 @@ class CreditService
             if ($locked->isAdmin()) {
                 return $this->refillAdminMonthlyCredits($locked);
             }
-            $plan = $locked->plan ?: self::PLAN_FREE;
+            $plan = $locked->planKey();
             $package = $this->plan($plan);
 
             if ($package !== null && ! $package->isFree()) {

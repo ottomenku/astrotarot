@@ -24,14 +24,19 @@ class AdminUserTest extends TestCase
                 'password' => 'password',
                 'role' => Role::Expert->value,
                 'template_id' => $template->id,
+                'plan_months' => 12,
+                'plan_started_at' => '2026-12-01',
+                'plan_expires_at' => '2027-12-01',
             ])
             ->assertRedirect(route('admin.users.index'));
 
-        $this->assertDatabaseHas('users', [
-            'email' => 'expert@example.com',
-            'role' => Role::Expert->value,
-            'template_id' => $template->id,
-        ]);
+        $created = User::query()->where('email', 'expert@example.com')->firstOrFail();
+        $this->assertSame(Role::Expert, $created->role);
+        $this->assertSame($template->id, $created->template_id);
+        $this->assertSame('expert', $created->plan);
+        $this->assertSame(12, $created->plan_months);
+        $this->assertSame('2026-12-01', $created->plan_started_at?->toDateString());
+        $this->assertSame('2027-12-01', $created->plan_expires_at?->toDateString());
     }
 
     public function test_admin_can_update_user_role(): void
@@ -45,10 +50,16 @@ class AdminUserTest extends TestCase
                 'email' => $user->email,
                 'role' => Role::Pro->value,
                 'template_id' => null,
+                'plan_months' => 3,
+                'plan_started_at' => '2026-12-06',
+                'plan_expires_at' => '2027-03-06',
             ])
             ->assertRedirect(route('admin.users.edit', $user));
 
-        $this->assertSame(Role::Pro, $user->fresh()->role);
+        $fresh = $user->fresh();
+        $this->assertSame(Role::Pro, $fresh->role);
+        $this->assertSame('premium', $fresh->plan);
+        $this->assertSame(3, $fresh->plan_months);
     }
 
     public function test_user_list_uses_icons_and_hides_template(): void

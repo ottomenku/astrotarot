@@ -41,13 +41,14 @@
                 <li>{{ __('messages.landing_point_minutes') }}</li>
             </ul>
             <div class="landing-actions">
-                <a class="landing-cta landing-cta-primary" href="{{ route('home', ['draw' => 1]) }}">{{ __('messages.landing_cta_try') }}</a>
+                <a class="landing-cta landing-cta-primary" href="{{ route('home', ['draw' => 1]) }}" data-auth-open="register">{{ __('messages.landing_cta_try') }}</a>
+                <a class="landing-cta landing-cta-secondary" href="{{ route('howto') }}">{{ __('messages.footer_howto') }}</a>
             </div>
             @unless ($registrationEnabled)
                 <p class="landing-closed">{{ __('messages.landing_cta_closed') }}</p>
             @endunless
         </div>
-        <a class="landing-figure" href="{{ route('home', ['draw' => 1]) }}">
+        <a class="landing-figure" href="{{ route('home', ['draw' => 1]) }}" data-auth-open="register">
             <img
                 src="{{ $assetBase }}/landing-tarot.jpg"
                 alt="{{ __('messages.landing_image_alt') }}"
@@ -61,8 +62,8 @@
 </main>
 @include('templates.art-deco.partials.auth-modal', [
     'registrationEnabled' => $registrationEnabled ?? true,
-    'authOpen' => $errors->any(),
-    'authStartTab' => old('name') ? 'register' : 'login',
+    'authOpen' => ($authOpen ?? false) || $errors->any(),
+    'authStartTab' => old('name') ? 'register' : ($authStartTab ?? 'login'),
 ])
 <script src="{{ $assetBase }}/auth-modal.js?v={{ filemtime(public_path('templates/art-deco/auth-modal.js')) }}" defer></script>
 </body>

@@ -44,6 +44,7 @@ return [
     'legal_privacy' => 'Privacy notice',
     'legal_back' => 'Back',
     'footer_nav' => 'Footer',
+    'footer_howto' => 'How it works',
     'footer_blog' => 'Blog',
     'footer_contact' => 'Contact',
     'footer_terms' => 'Terms',

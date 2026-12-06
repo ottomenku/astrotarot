@@ -7,8 +7,9 @@
         <div class="row" style="align-items:center;margin-bottom:1rem">
             <h1 style="margin:0">{{ __('admin.packs.title') }}</h1>
             <span style="display:flex;gap:.5rem;flex-wrap:wrap">
-                <a class="btn btn-primary" href="{{ route('admin.packs.create', ['type' => 'tarot']) }}">{{ __('admin.packs.create_tarot') }}</a>
-                <a class="btn" href="{{ route('admin.packs.create', ['type' => 'oracle']) }}">{{ __('admin.packs.create_oracle') }}</a>
+                @foreach (\App\Models\CardPack::FIGURE_TYPES as $type)
+                    <a class="btn {{ $loop->first ? 'btn-primary' : '' }}" href="{{ route('admin.packs.create', ['type' => $type]) }}">{{ __('admin.packs.type_'.$type) }}</a>
+                @endforeach
                 <a class="btn" href="{{ route('admin.packs.create', ['type' => 'card_back']) }}">{{ __('admin.packs.create_back') }}</a>
             </span>
         </div>

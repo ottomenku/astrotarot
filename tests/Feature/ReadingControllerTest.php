@@ -57,26 +57,10 @@ class ReadingControllerTest extends TestCase
         ], $overrides);
     }
 
-    public function test_guest_can_request_the_first_reading_and_follow_ups(): void
+    public function test_guest_cannot_request_a_reading(): void
     {
-        $this->fakeOpenAi('Vendég olvasat.');
-
         $this->postJson(route('reading'), $this->validPayload())
-            ->assertOk()
-            ->assertJsonPath('reading', 'Vendég olvasat.');
-
-        $this->postJson(route('reading'), $this->validPayload([
-            'mode' => 'clarify',
-            'follow_up' => 'Mit jelent ez pontosan?',
-            'previous_reading' => 'Vendég olvasat.',
-        ]))->assertOk()
-            ->assertJsonPath('reading', 'Vendég olvasat.');
-
-        $this->postJson(route('reading'), $this->validPayload([
-            'mode' => 'expand',
-            'previous_reading' => 'Vendég olvasat.',
-        ]))->assertOk()
-            ->assertJsonPath('reading', 'Vendég olvasat.');
+            ->assertUnauthorized();
     }
 
     public function test_an_empty_question_still_gets_a_general_reading(): void
@@ -179,6 +163,7 @@ class ReadingControllerTest extends TestCase
         ]);
 
         $game = Game::query()->where('slug', 'astro-tarot')->firstOrFail();
+        $this->actingAs(User::factory()->create(['credits' => 10]));
         $follow = false;
         $seen = [];
 

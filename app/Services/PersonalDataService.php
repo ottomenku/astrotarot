@@ -120,6 +120,8 @@ class PersonalDataService
             'last_daily_credit_at' => null,
             'last_monthly_credit_at' => null,
             'plan_started_at' => null,
+            'plan_expires_at' => null,
+            'plan_months' => null,
             'banned_at' => null,
             'anonymized_at' => now(),
         ])->save();

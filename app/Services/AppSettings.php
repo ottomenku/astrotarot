@@ -49,6 +49,21 @@ class AppSettings
 
     public const PAID_FEATURES_ENABLED = 'paid_features_enabled';
 
+    public const PAID_FEATURES_MODE = 'paid_features_mode';
+
+    public const PAID_MODE_OFF = 'off';
+
+    public const PAID_MODE_ON = 'on';
+
+    public const PAID_MODE_TEST = 'test';
+
+    /** @var list<string> */
+    public const PAID_MODES = [
+        self::PAID_MODE_OFF,
+        self::PAID_MODE_ON,
+        self::PAID_MODE_TEST,
+    ];
+
     /** @var list<string> */
     public const LLM_ROUTES = [
         self::LLM_ROUTE_OLLAMA_SMALL,
@@ -75,9 +90,26 @@ class AppSettings
         return $this->flag(self::REGISTRATION_ENABLED, true);
     }
 
+    public function paidFeaturesMode(): string
+    {
+        $mode = (string) $this->get(self::PAID_FEATURES_MODE, '');
+        if (in_array($mode, self::PAID_MODES, true)) {
+            return $mode;
+        }
+
+        return $this->flag(self::PAID_FEATURES_ENABLED, true)
+            ? self::PAID_MODE_ON
+            : self::PAID_MODE_OFF;
+    }
+
     public function paidFeaturesEnabled(): bool
     {
-        return $this->flag(self::PAID_FEATURES_ENABLED, true);
+        return $this->paidFeaturesMode() !== self::PAID_MODE_OFF;
+    }
+
+    public function paidFeaturesTestMode(): bool
+    {
+        return $this->paidFeaturesMode() === self::PAID_MODE_TEST;
     }
 
     public function terms(string $locale): string

@@ -3,6 +3,7 @@
         @include('partials.view-as-switch', ['withAdminLink' => true])
     @endunless
     <nav class="site-footer-nav" aria-label="{{ __('messages.footer_nav') }}">
+        <a href="{{ route('howto') }}" @class(['is-current' => request()->routeIs('howto')])>{{ __('messages.footer_howto') }}</a>
         <a href="{{ route('blog.index') }}" @class(['is-current' => request()->routeIs('blog.*')])>{{ __('messages.footer_blog') }}</a>
         <a href="{{ route('legal.contact') }}" @class(['is-current' => request()->routeIs('legal.contact')])>{{ __('messages.footer_contact') }}</a>
         <a href="{{ route('legal.terms') }}" @class(['is-current' => request()->routeIs('legal.terms')])>{{ __('messages.footer_terms') }}</a>

@@ -48,8 +48,9 @@
                 <div class="field">
                     <label for="type">{{ __('admin.meaning_groups.type') }}</label>
                     <select id="type" name="type" required>
-                        <option value="tarot" @selected(old('type', $group->type) === 'tarot')>{{ __('admin.packs.type_tarot') }}</option>
-                        <option value="oracle" @selected(old('type', $group->type) === 'oracle')>{{ __('admin.packs.type_oracle') }}</option>
+                        @foreach (\App\Models\CardPack::FIGURE_TYPES as $packType)
+                            <option value="{{ $packType }}" @selected(old('type', $group->type) === $packType)>{{ __('admin.packs.type_'.$packType) }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="field">

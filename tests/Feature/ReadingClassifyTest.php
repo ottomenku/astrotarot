@@ -29,6 +29,8 @@ class ReadingClassifyTest extends TestCase
             'services.openai.base_url' => 'http://127.0.0.1:11434/v1',
             'services.openai.model' => 'llama3.2',
         ]);
+
+        $this->actingAs(User::factory()->create(['credits' => 20]));
     }
 
     public function test_an_empty_question_skips_classification_and_uses_the_default_spread(): void

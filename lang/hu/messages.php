@@ -44,6 +44,7 @@ return [
     'legal_privacy' => 'Adatkezelési tájékoztató',
     'legal_back' => 'Vissza',
     'footer_nav' => 'Lábléc',
+    'footer_howto' => 'Hogyan működik',
     'footer_blog' => 'Blog',
     'footer_contact' => 'Kapcsolat',
     'footer_terms' => 'ÁSZF',

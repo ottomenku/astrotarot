@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'user' => 'Felhasználó',
+    'user' => 'Base',
     'pro' => 'Pro',
     'expert' => 'Expert',
     'admin' => 'Admin',

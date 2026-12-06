@@ -114,7 +114,7 @@ class AdminGamesTest extends TestCase
         $this->assertSame(1, $game->category_order);
         $this->assertSame(2, $game->rules()->count());
         $this->assertSame('cigany-kartya', $game->rules()->first()->pack_slug);
-        $this->assertSame('tarot', $game->rules()->first()->pack_type);
+        $this->assertSame('cigany', $game->rules()->first()->pack_type);
         $this->assertSame(
             CardPack::query()->where('slug', 'cigany-kartya')->value('id'),
             $game->rules()->first()->default_pack_id

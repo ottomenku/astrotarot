@@ -22,7 +22,8 @@ class ReadingChooseSpreadTest extends TestCase
             $this->fail('A chosen spread must not be sent to the classifier.');
         });
 
-        $this->postJson(route('reading.choose-spread'), [
+        $this->actingAs(User::factory()->create(['credits' => 10]))
+            ->postJson(route('reading.choose-spread'), [
             'game_id' => $game->id,
             'question' => 'Mit hozzak a holnapi megbeszélésre?',
             'locale' => 'hu',
