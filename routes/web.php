@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\ReadingLogController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\TemplateController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\VisitorLogController;
 use App\Http\Controllers\Auth\LegalAcceptController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -37,6 +38,7 @@ use App\Http\Controllers\ReadingFeedbackController;
 use App\Http\Controllers\ReadingExportController;
 use App\Http\Controllers\ReadingHistoryController;
 use App\Http\Controllers\ViewAsController;
+use App\Http\Controllers\VisitorPulseController;
 use App\Support\FeatureCatalog;
 use Illuminate\Support\Facades\Route;
 
@@ -68,6 +70,10 @@ Route::get('/aszf', [LegalPageController::class, 'terms'])->name('legal.terms');
 Route::get('/adatkezeles', [LegalPageController::class, 'privacy'])->name('legal.privacy');
 Route::get('/kapcsolat', [LegalPageController::class, 'contact'])->name('legal.contact');
 Route::get('/howto', HowtoController::class)->name('howto');
+
+Route::post('/visitor-pulse', VisitorPulseController::class)
+    ->middleware('throttle:120,1')
+    ->name('visitor.pulse');
 
 Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('/blog/{post}', [BlogController::class, 'show'])->name('blog.show');
@@ -233,6 +239,11 @@ Route::prefix('admin')
         Route::get('/blog/{post}/edit', [BlogPostController::class, 'edit'])->name('blog.edit');
         Route::put('/blog/{post}', [BlogPostController::class, 'update'])->name('blog.update');
         Route::delete('/blog/{post}', [BlogPostController::class, 'destroy'])->name('blog.destroy');
+
+        Route::get('/visitors', [VisitorLogController::class, 'index'])->name('visitors.index');
+        Route::get('/visitors/{visit}', [VisitorLogController::class, 'show'])
+            ->where('visit', '[0-9a-fA-F-]{36}')
+            ->name('visitors.show');
 
         Route::get('/readings', [ReadingLogController::class, 'index'])->name('readings.index');
         Route::get('/readings/{reading}/preview', [ReadingLogController::class, 'preview'])->name('readings.preview');

@@ -10,6 +10,7 @@
     <a href="{{ route('admin.meaning-groups.index') }}" class="{{ request()->routeIs('admin.meaning-groups.*') ? 'active' : '' }}">{{ __('admin.nav.meaning_groups') }}</a>
     <a href="{{ route('admin.blog.index') }}" class="{{ request()->routeIs('admin.blog.*') ? 'active' : '' }}">{{ __('admin.nav.blog') }}</a>
     <a href="{{ route('admin.readings.index') }}" class="{{ request()->routeIs('admin.readings.*') ? 'active' : '' }}">{{ __('admin.nav.readings') }}</a>
+    <a href="{{ route('admin.visitors.index') }}" class="{{ request()->routeIs('admin.visitors.*') ? 'active' : '' }}">{{ __('admin.nav.visitors') }}</a>
     <a href="{{ route('admin.users.index') }}" class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}">{{ __('admin.nav.users') }}</a>
     <a href="{{ route('admin.deletion-requests.index') }}" class="{{ request()->routeIs('admin.deletion-requests.*') ? 'active' : '' }}">{{ __('admin.nav.deletion_requests') }}</a>
     <a href="{{ route('admin.templates.index') }}" class="{{ request()->routeIs('admin.templates.*') ? 'active' : '' }}">{{ __('admin.nav.templates') }}</a>

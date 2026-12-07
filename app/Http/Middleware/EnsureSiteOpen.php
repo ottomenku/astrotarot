@@ -58,6 +58,7 @@ class EnsureSiteOpen
             'admin',
             'admin/*',
             'locale/*',
+            'visitor-pulse',
             'up',
         ]);
     }

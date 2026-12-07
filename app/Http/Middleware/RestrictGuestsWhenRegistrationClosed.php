@@ -65,6 +65,7 @@ class RestrictGuestsWhenRegistrationClosed
                 'reading',
                 'reading.share.show',
                 'reading.share.og',
+                'visitor.pulse',
             ]);
     }
 }

@@ -8,6 +8,7 @@ use App\Models\BlogPost;
 use App\Models\DataDeletionRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -128,5 +129,15 @@ class PersonalDataService
 
         DB::table('password_reset_tokens')->where('email', $oldEmail)->delete();
         DB::table('sessions')->where('user_id', $user->id)->delete();
+        if (Schema::hasTable('visitor_page_views')) {
+            DB::table('visitor_page_views')
+                ->where(function ($query) use ($user, $oldEmail) {
+                    $query->where('user_id', $user->id)->orWhere('email', $oldEmail);
+                })
+                ->update([
+                    'user_id' => null,
+                    'email' => null,
+                ]);
+        }
     }
 }
