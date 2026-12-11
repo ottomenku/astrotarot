@@ -79,7 +79,7 @@ class RegisterControllerTest extends TestCase
             ->assertSee('data-accept-message="Please read and accept the terms and conditions."', false);
     }
 
-    public function test_guest_home_shows_landing_instead_of_draw(): void
+    public function test_guest_home_opens_the_deck(): void
     {
         Template::factory()->create([
             'slug' => 'art-deco',
@@ -88,7 +88,8 @@ class RegisterControllerTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee(__('messages.landing_title'), false)
+            ->assertSee('data-deck-slider', false)
+            ->assertSee('data-provisional="1"', false)
             ->assertDontSee('data-guest-gate', false);
     }
 

@@ -21,9 +21,11 @@ class HomeTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee(__('messages.welcome'), false);
+
+        $this->assertDatabaseCount('users', 0);
     }
 
-    public function test_home_renders_landing_for_guests(): void
+    public function test_home_opens_the_deck_for_visitors(): void
     {
         Template::factory()->create([
             'name' => 'Art Deco',
@@ -33,6 +35,30 @@ class HomeTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
+            ->assertSee('data-deck-slider', false)
+            ->assertSee('data-provisional="1"', false)
+            ->assertDontSee(__('messages.landing_title'), false);
+
+        $user = \App\Models\User::query()->first();
+        $this->assertNotNull($user);
+        $this->assertSame('Vendég '.$user->id, $user->name);
+        $this->assertNotNull($user->provisional_at);
+        $this->assertAuthenticatedAs($user);
+
+        $this->get(route('home'))->assertOk();
+        $this->assertSame(1, \App\Models\User::query()->count());
+    }
+
+    public function test_nyito_renders_the_intro_page_without_a_user(): void
+    {
+        Template::factory()->create([
+            'name' => 'Art Deco',
+            'slug' => 'art-deco',
+            'is_active' => true,
+        ]);
+
+        $this->get(route('landing'))
+            ->assertOk()
             ->assertSee('AstroTarot', false)
             ->assertSee(__('messages.landing_title'), false)
             ->assertSee('landing-tarot.jpg', false)
@@ -40,8 +66,11 @@ class HomeTest extends TestCase
             ->assertSee('data-auth-open="login"', false)
             ->assertDontSee('data-deck-slider', false)
             ->assertSee(__('messages.landing_cta_try'), false)
-            ->assertSee('href="'.route('home', ['draw' => 1]).'"', false)
+            ->assertSee('href="'.route('home').'"', false)
             ->assertDontSee('href="'.route('blog.index').'" class="landing-login-link"', false);
+
+        $this->assertDatabaseCount('users', 0);
+        $this->assertGuest();
     }
 
     public function test_guest_draw_starts_a_temporary_session_on_the_deck(): void

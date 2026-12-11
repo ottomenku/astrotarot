@@ -82,10 +82,12 @@ class ViewAsTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee(__('messages.landing_title'), false)
+            ->assertSee('data-deck-slider', false)
             ->assertSee('value="noname" selected', false)
             ->assertSee(route('admin.ephemeris.index'), false)
-            ->assertDontSee('data-deck-slider', false);
+            ->assertDontSee(__('messages.landing_title'), false);
+
+        $this->assertSame(1, User::query()->count());
 
         $this->assertSame(Role::Admin, $admin->fresh()->role);
         $this->assertSame(ViewAs::NONAME, session(ViewAs::SESSION_KEY));

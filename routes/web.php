@@ -43,6 +43,7 @@ use App\Support\FeatureCatalog;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/nyito', [HomeController::class, 'landing'])->name('landing');
 
 Route::get('/promo', PromoShareController::class)->name('promo.share');
 

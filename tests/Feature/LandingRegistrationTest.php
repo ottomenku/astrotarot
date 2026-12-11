@@ -31,6 +31,13 @@ class LandingRegistrationTest extends TestCase
             ->assertSee(__('messages.landing_cta_closed'), false)
             ->assertDontSee('Belépek', false);
 
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 0);
+
+        $this->get(route('landing'))
+            ->assertOk()
+            ->assertSee(__('messages.landing_cta_closed'), false);
+
         $this->get(route('promo.share'))->assertRedirect(route('home'));
 
         $this->post(route('register'), [

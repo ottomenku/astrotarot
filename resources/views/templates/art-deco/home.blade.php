@@ -267,9 +267,6 @@
             </div>
             <form class="spread-panel" data-spread-panel method="get" action="{{ route('home') }}" hidden>
                 <input type="hidden" name="spread" value="1">
-                @guest
-                    <input type="hidden" name="draw" value="1">
-                @endguest
                 <label>
                     <span data-copy="spreadGame">{{ __('messages.spread_game') }}</span>
                     <select name="game" data-spread-game>

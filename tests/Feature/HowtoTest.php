@@ -29,7 +29,7 @@ class HowtoTest extends TestCase
             ->assertSee(asset('images/howto/draw.jpg'), false)
             ->assertSee(asset('images/howto/packs.jpg'), false)
             ->assertSee(asset('images/howto/real-deck.jpg'), false)
-            ->assertSee(route('home', ['draw' => 1]), false)
+            ->assertSee('href="'.route('home').'"', false)
             ->assertSee(route('login', ['register' => 1]), false)
             ->assertSee(route('account.introduction'), false)
             ->assertSee(route('account.astro'), false)

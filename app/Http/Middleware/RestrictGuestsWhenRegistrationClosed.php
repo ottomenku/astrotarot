@@ -45,6 +45,7 @@ class RestrictGuestsWhenRegistrationClosed
         return $request->is('login')
             || $request->routeIs([
                 'home',
+                'landing',
                 'login',
                 'login.store',
                 'logout',

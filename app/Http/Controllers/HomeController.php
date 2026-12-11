@@ -19,16 +19,28 @@ use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    public function __invoke(Request $request, CardDrawProfileService $drawProfile, AppSettings $settings, GameConfigService $games): View|RedirectResponse
+    public function landing(AppSettings $settings): View
     {
-        if ($request->boolean('draw') && ! $request->attributes->get('real_admin')) {
-            if ($request->user() === null) {
-                app(ProvisionalUserService::class)->begin($request);
-            }
+        $template = Template::query()
+            ->where('is_active', true)
+            ->first();
 
-            return redirect()->route('home');
+        $landingView = $template ? "templates.{$template->slug}.landing" : null;
+        if ($landingView && view()->exists($landingView)) {
+            return view($landingView, [
+                'template' => $template,
+                'assetBase' => asset("templates/{$template->slug}"),
+                'registrationEnabled' => $settings->registrationEnabled(),
+                'authOpen' => false,
+                'authStartTab' => 'login',
+            ]);
         }
 
+        return view('welcome');
+    }
+
+    public function __invoke(Request $request, CardDrawProfileService $drawProfile, AppSettings $settings, GameConfigService $games): View|RedirectResponse
+    {
         if ($request->boolean('spread')) {
             $packs = [];
             foreach (CardPack::FIGURE_TYPES as $type) {
@@ -47,27 +59,31 @@ class HomeController extends Controller
             }
             session(['spread' => $selection]);
 
-            return redirect()->route('home', $request->user() ? [] : ['draw' => 1]);
+            return redirect()->route('home');
         }
 
-        $selection = UserSpreadPreference::selectionFor($request->user());
+        if ($request->boolean('draw') && ! $request->attributes->get('real_admin')) {
+            return redirect()->route('home');
+        }
 
         $template = Template::query()
             ->where('is_active', true)
             ->first();
 
-        $landingView = $template ? "templates.{$template->slug}.landing" : null;
-        if (! auth()->check() && $landingView && view()->exists($landingView)) {
-            return view($landingView, [
-                'template' => $template,
-                'assetBase' => asset("templates/{$template->slug}"),
-                'registrationEnabled' => $settings->registrationEnabled(),
-                'authOpen' => $request->boolean('draw'),
-                'authStartTab' => $request->boolean('draw') ? 'register' : 'login',
-            ]);
+        $homeView = $template ? "templates.{$template->slug}.home" : null;
+        $hasDeck = is_string($homeView) && view()->exists($homeView);
+        $previewingGuest = (bool) $request->attributes->get('real_admin');
+
+        if ($request->user() === null && ! $previewingGuest) {
+            if ($settings->registrationEnabled() && $hasDeck) {
+                app(ProvisionalUserService::class)->begin($request);
+            } else {
+                return $this->landing($settings);
+            }
         }
 
-        if ($template && view()->exists("templates.{$template->slug}.home")) {
+        if ($hasDeck) {
+            $selection = UserSpreadPreference::selectionFor($request->user());
             $user = auth()->user();
             if ($user?->isAdmin()) {
                 app(CreditService::class)->grantDailyLoginBonus($user);

@@ -41,14 +41,14 @@
                 <li>{{ __('messages.landing_point_minutes') }}</li>
             </ul>
             <div class="landing-actions">
-                <a class="landing-cta landing-cta-primary" href="{{ route('home', ['draw' => 1]) }}">{{ __('messages.landing_cta_try') }}</a>
+                <a class="landing-cta landing-cta-primary" href="{{ route('home') }}">{{ __('messages.landing_cta_try') }}</a>
                 <a class="landing-cta landing-cta-secondary" href="{{ route('howto') }}">{{ __('messages.footer_howto') }}</a>
             </div>
             @unless ($registrationEnabled)
                 <p class="landing-closed">{{ __('messages.landing_cta_closed') }}</p>
             @endunless
         </div>
-        <a class="landing-figure" href="{{ route('home', ['draw' => 1]) }}">
+        <a class="landing-figure" href="{{ route('home') }}">
             <img
                 src="{{ $assetBase }}/landing-tarot.jpg"
                 alt="{{ __('messages.landing_image_alt') }}"

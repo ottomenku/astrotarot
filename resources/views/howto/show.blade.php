@@ -57,41 +57,41 @@
             <h2>{{ __('howto.question_title') }}</h2>
             <img src="{{ asset($howtoImages.'/question.jpg') }}" alt="{{ __('howto.question_alt') }}" width="960" height="540">
             <p>{{ __('howto.question_body') }}</p>
-            <a class="howto-link" href="{{ route('home', ['draw' => 1]) }}">{{ __('howto.start') }}</a>
+            <a class="howto-link" href="{{ route('home') }}">{{ __('howto.start') }}</a>
         </section>
 
         <section class="howto-step" id="kirakas">
             <h2>{{ __('howto.spread_title') }}</h2>
             <img src="{{ asset($howtoImages.'/spread.jpg') }}" alt="{{ __('howto.spread_alt') }}" width="960" height="420">
             <p>{{ __('howto.spread_body') }}</p>
-            <a class="howto-link" href="{{ route('home', ['draw' => 1]) }}">{{ __('howto.start') }}</a>
+            <a class="howto-link" href="{{ route('home') }}">{{ __('howto.start') }}</a>
         </section>
 
         <section class="howto-step" id="huzas">
             <h2>{{ __('howto.draw_title') }}</h2>
             <img src="{{ asset($howtoImages.'/draw.jpg') }}" alt="{{ __('howto.draw_alt') }}" width="960" height="640">
             <p>{{ __('howto.draw_body') }}</p>
-            <a class="howto-link" href="{{ route('home', ['draw' => 1]) }}">{{ __('howto.start') }}</a>
+            <a class="howto-link" href="{{ route('home') }}">{{ __('howto.start') }}</a>
         </section>
 
         <section class="howto-step" id="pakli">
             <h2>{{ __('howto.packs_title') }}</h2>
             <img src="{{ asset($howtoImages.'/packs.jpg') }}" alt="{{ __('howto.packs_alt') }}" width="960" height="640">
             <p>{{ __('howto.packs_body') }}</p>
-            <a class="howto-link" href="{{ route('home', ['draw' => 1]) }}">{{ __('howto.start') }}</a>
+            <a class="howto-link" href="{{ route('home') }}">{{ __('howto.start') }}</a>
         </section>
 
         <section class="howto-step" id="igazi-pakli">
             <h2>{{ __('howto.real_title') }}</h2>
             <img src="{{ asset($howtoImages.'/real-deck.jpg') }}" alt="{{ __('howto.real_alt') }}" width="1200" height="280">
             <p>{{ __('howto.real_body') }}</p>
-            <a class="howto-link" href="{{ route('home', ['draw' => 1]) }}">{{ __('howto.start') }}</a>
+            <a class="howto-link" href="{{ route('home') }}">{{ __('howto.start') }}</a>
         </section>
 
         <section class="howto-step" id="kifejtes">
             <h2>{{ __('howto.reading_title') }}</h2>
             <p>{{ __('howto.reading_body') }}</p>
-            <a class="howto-link" href="{{ route('home', ['draw' => 1]) }}">{{ __('howto.start') }}</a>
+            <a class="howto-link" href="{{ route('home') }}">{{ __('howto.start') }}</a>
         </section>
 
         <section class="howto-step" id="bemutatkozas">
