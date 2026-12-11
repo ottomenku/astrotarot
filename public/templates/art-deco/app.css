@@ -342,6 +342,8 @@ body.is-revealing { overflow:hidden; }
 .reading-toast-close { border:0; background:transparent; color:var(--gold); font:22px/1 Georgia,serif; cursor:pointer; padding:0 2px; }
 
 .auth-modal[hidden] { display:none !important; }
+.guest-prompt-actions { display:grid; gap:10px; }
+.guest-prompt-actions .auth-submit { width:100%; }
 .auth-modal { position:fixed; inset:0; z-index:70; display:grid; place-items:center; padding:18px; }
 .auth-modal-backdrop { position:absolute; inset:0; background:rgba(3,3,10,.72); backdrop-filter:blur(4px); }
 .auth-modal-panel { position:relative; z-index:1; width:min(440px,100%); max-height:min(90dvh,820px); overflow:auto; padding:28px 24px 24px; border:1px solid rgba(217,184,110,.42); background:linear-gradient(160deg,rgba(28,22,48,.97),rgba(8,9,18,.99)); box-shadow:0 24px 60px rgba(0,0,0,.45); }

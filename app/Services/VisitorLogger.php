@@ -42,7 +42,7 @@ class VisitorLogger
             $view = VisitorPageView::query()->create([
                 'visit_id' => $visitId,
                 'user_id' => $actor?->id,
-                'email' => $actor?->email,
+                'email' => $actor?->isProvisional() ? $actor->name : $actor?->email,
                 'plan' => $this->plan($actor),
                 'ip' => $this->clip($request->ip(), 45),
                 'country' => $place['country'],
@@ -144,6 +144,10 @@ class VisitorLogger
 
         if ($user->role === Role::Admin) {
             return 'admin';
+        }
+
+        if ($user->isProvisional()) {
+            return 'provisional';
         }
 
         return match ($user->planKey()) {

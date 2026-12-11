@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AppSettings;
 use App\Services\CreditService;
+use App\Services\ProvisionalUserService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -57,6 +58,9 @@ class SocialAuthController extends Controller
         $providerId = (string) $socialUser->getId();
         $name = trim((string) ($socialUser->getName() ?: $socialUser->getNickname() ?: Str::before($email, '@')));
 
+        $current = Auth::user();
+        $provisional = $current instanceof User && $current->isProvisional() ? $current : null;
+
         $user = User::query()
             ->where('provider', $provider)
             ->where('provider_id', $providerId)
@@ -79,8 +83,15 @@ class SocialAuthController extends Controller
                 'email' => $email,
                 'name' => $name,
             ]);
+            if ($provisional) {
+                request()->session()->put('provisional_user_id', $provisional->id);
+            }
 
             return redirect()->route('register.legal');
+        }
+
+        if ($provisional) {
+            app(ProvisionalUserService::class)->adopt($provisional, $user);
         }
 
         $user->provider = $provider;

@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsurePaidFeatures;
 use App\Http\Middleware\EnsureSiteOpen;
 use App\Http\Middleware\EnsureUserNotBanned;
 use App\Http\Middleware\LogVisitor;
+use App\Http\Middleware\RedirectIfRegistered;
 use App\Http\Middleware\RedirectToCanonicalHost;
 use App\Http\Middleware\ResetLlmTranscript;
 use App\Http\Middleware\RestrictGuestsWhenRegistrationClosed;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureAdmin::class,
             'feature' => EnsureFeatureAccess::class,
             'paid' => EnsurePaidFeatures::class,
+            'redirect.registered' => RedirectIfRegistered::class,
         ]);
 
         $middleware->prependToPriorityList(

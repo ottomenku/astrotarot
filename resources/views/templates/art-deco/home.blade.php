@@ -24,14 +24,15 @@
     data-export-pdf-url="{{ auth()->check() ? route('reading.export.pdf', absolute: false) : '' }}"
     data-export-email-url="{{ auth()->check() ? route('reading.export.email', absolute: false) : '' }}"
     data-share-url="{{ auth()->check() ? route('reading.share.create', absolute: false) : '' }}"
-    data-user-email="{{ auth()->check() ? (auth()->user()->email ?? '') : '' }}"
+    data-user-email="{{ auth()->check() && ! auth()->user()->isProvisional() ? (auth()->user()->email ?? '') : '' }}"
     data-feature-access='@json($featureAccess ?? [])'
     data-credits-packages-url="{{ route('credits.packages') }}"
     data-min-question-chars="{{ $minQuestionChars }}"
     data-llm-enabled="{{ !empty($llmEnabled) ? '1' : '0' }}"
     data-authenticated="{{ auth()->check() ? '1' : '0' }}"
+    data-provisional="{{ auth()->user()?->isProvisional() ? '1' : '0' }}"
     data-credits="{{ auth()->check() ? (int) auth()->user()->credits : 0 }}"
-    data-open-auth="{{ (!auth()->check() && $errors->any()) ? '1' : '0' }}"
+    data-open-auth="{{ ($errors->any() && (! auth()->check() || auth()->user()->isProvisional())) ? '1' : '0' }}"
     data-draw-profile='@json($drawProfile)'
 >
     <header class="topbar">
@@ -118,6 +119,9 @@
                 <a href="{{ route('account.astro') }}"><span>{{ str_pad((string) $menuIndex++, 2, '0', STR_PAD_LEFT) }}</span><span class="menu-link-text">{{ __('messages.astro_menu') }}</span><b>↗</b></a>
                 @if(!empty($canViewHistory))
                     <a href="{{ route('readings.history') }}"><span>{{ str_pad((string) $menuIndex++, 2, '0', STR_PAD_LEFT) }}</span><span class="menu-link-text">{{ __('messages.history_menu') }}<x-feature-marks feature="readings.history" /></span><b>↗</b></a>
+                @endif
+                @if(auth()->user()->isProvisional())
+                    <button type="button" data-auth-open data-auth-tab="register"><span>{{ str_pad((string) $menuIndex++, 2, '0', STR_PAD_LEFT) }}</span>{{ __('messages.guest_prompt_auth') }}<b>↗</b></button>
                 @endif
                 @if($realAdmin)
                     @include('partials.view-as-switch')
@@ -466,13 +470,27 @@
         <button type="button" class="reading-toast-close" data-reading-toast-close data-aria="close" aria-label="{{ __('messages.close') }}">×</button>
     </div>
 
-    @guest
+    @if (! auth()->check() || auth()->user()->isProvisional())
         @include('templates.art-deco.partials.auth-modal', [
             'registrationEnabled' => $registrationEnabled ?? true,
             'authOpen' => $errors->any(),
             'authStartTab' => old('name') ? 'register' : 'login',
         ])
-    @endguest
+    @endif
+
+    @if (auth()->user()?->isProvisional())
+        <div class="auth-modal" data-guest-prompt hidden>
+            <div class="auth-modal-backdrop" data-guest-prompt-cancel></div>
+            <div class="auth-modal-panel" role="dialog" aria-modal="true" aria-labelledby="guest-prompt-lead">
+                <button type="button" class="auth-modal-close" data-guest-prompt-cancel data-aria="close" aria-label="{{ __('messages.close') }}">×</button>
+                <p class="auth-modal-lead" id="guest-prompt-lead">{{ __('messages.auth_modal_lead') }}</p>
+                <div class="guest-prompt-actions">
+                    <button type="button" class="auth-submit" data-guest-prompt-auth>{{ __('messages.guest_prompt_auth') }}</button>
+                    <button type="button" class="auth-submit auth-guest-btn" data-guest-prompt-skip>{{ __('messages.guest_prompt_skip') }}</button>
+                </div>
+            </div>
+        </div>
+    @endif
 
     @include('templates.art-deco.partials.site-footer', ['hideViewAs' => true])
 </main>

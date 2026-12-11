@@ -78,7 +78,7 @@ Route::post('/visitor-pulse', VisitorPulseController::class)
 Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('/blog/{post}', [BlogController::class, 'show'])->name('blog.show');
 
-Route::middleware('guest')->group(function () {
+Route::middleware('redirect.registered')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
     Route::post('/register', [RegisterController::class, 'store'])

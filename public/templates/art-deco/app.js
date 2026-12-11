@@ -1103,6 +1103,41 @@
     document.body.style.overflow = open ? 'hidden' : '';
   }
 
+  let pendingProvisionalAction = null;
+
+  function guestPrompt() {
+    return root.querySelector('[data-guest-prompt]');
+  }
+
+  function offerAccount(run) {
+    const prompt = guestPrompt();
+    if (root.dataset.provisional !== '1' || !prompt) {
+      run();
+      return;
+    }
+    pendingProvisionalAction = run;
+    prompt.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function skipGuestPrompt() {
+    const run = pendingProvisionalAction;
+    pendingProvisionalAction = null;
+    const prompt = guestPrompt();
+    if (prompt) prompt.hidden = true;
+    document.body.style.overflow = '';
+    run?.();
+  }
+
+  function openRegisterFromPrompt() {
+    pendingProvisionalAction = null;
+    const prompt = guestPrompt();
+    if (prompt) prompt.hidden = true;
+    const hasRegister = !!els.authModal?.querySelector('[data-auth-panel="register"]');
+    switchAuthTab(hasRegister ? 'register' : 'login');
+    setAuthModalOpen(true);
+  }
+
   function setAuthModalOpen(open) {
     if (!els.authModal) return;
     els.authModal.hidden = !open;
@@ -2307,6 +2342,11 @@
     els.menuBackdrop?.addEventListener('click', () => setMenuOpen(false));
     window.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
+        const prompt = guestPrompt();
+        if (prompt && !prompt.hidden) {
+          skipGuestPrompt();
+          return;
+        }
         setMenuOpen(false);
         pendingGuestAction = null;
         setAuthModalOpen(false);
@@ -2332,8 +2372,14 @@
     root.querySelectorAll('[data-auth-open]').forEach((node) => {
       node.addEventListener('click', () => {
         setMenuOpen(false);
+        if (node.dataset.authTab) switchAuthTab(node.dataset.authTab);
         setAuthModalOpen(true);
       });
+    });
+    root.querySelector('[data-guest-prompt-auth]')?.addEventListener('click', () => openRegisterFromPrompt());
+    root.querySelector('[data-guest-prompt-skip]')?.addEventListener('click', () => skipGuestPrompt());
+    root.querySelectorAll('[data-guest-prompt-cancel]').forEach((node) => {
+      node.addEventListener('click', () => skipGuestPrompt());
     });
     root.querySelectorAll('[data-auth-close]').forEach((node) => {
       node.addEventListener('click', () => {
@@ -2354,16 +2400,16 @@
     }
 
     els.readingFollowupSend?.addEventListener('click', () => {
-      requestReading({
+      offerAccount(() => requestReading({
         mode: 'clarify',
         followUp: (els.readingFollowupInput?.value || '').trim(),
-      });
+      }));
     });
     els.readingFollowupExpand?.addEventListener('click', () => {
-      requestReading({
+      offerAccount(() => requestReading({
         mode: 'expand',
         followUp: (els.readingFollowupInput?.value || '').trim(),
-      });
+      }));
     });
     els.readingOfferYes?.addEventListener('click', () => {
       const refine = offerPayload();
@@ -2424,7 +2470,7 @@
     els.resetButtons?.forEach((button) => {
       button.addEventListener('click', (event) => {
         if (requireAuth(event, { onGuest: () => reset() })) return;
-        reset();
+        offerAccount(() => reset());
       });
     });
 

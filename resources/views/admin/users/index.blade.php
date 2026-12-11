@@ -42,7 +42,13 @@
                 @foreach ($users as $user)
                     <tr @class(['is-banned' => $user->isBanned()])>
                         <td>{{ $user->name }}</td>
-                        <td>{{ $user->email }}</td>
+                        <td>
+                            @if ($user->isProvisional())
+                                <span class="muted">{{ __('admin.users.provisional') }}</span>
+                            @else
+                                {{ $user->email }}
+                            @endif
+                        </td>
                         <td class="admin-col-icon">
                             <span class="admin-role-icon" title="{{ $user->role->label() }}">{!! $user->role->iconSvg() !!}</span>
                         </td>

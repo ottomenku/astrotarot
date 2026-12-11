@@ -33,6 +33,7 @@ class User extends Authenticatable
         'gender',
         'introduction',
         'email',
+        'provisional_at',
         'password',
         'provider',
         'provider_id',
@@ -59,6 +60,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'provisional_at' => 'datetime',
             'birth_at' => 'datetime',
             'birth_latitude' => 'decimal:6',
             'birth_longitude' => 'decimal:6',
@@ -154,6 +156,11 @@ class User extends Authenticatable
     public function isBanned(): bool
     {
         return $this->banned_at !== null;
+    }
+
+    public function isProvisional(): bool
+    {
+        return $this->provisional_at !== null;
     }
 
     public function planKey(): string

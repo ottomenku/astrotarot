@@ -35,7 +35,7 @@
                         <td>
                             @if ($log->user)
                                 {{ $log->user->name }}
-                                <div class="muted">{{ $log->user->email }}</div>
+                                <div class="muted">{{ $log->user->isProvisional() ? __('admin.users.provisional') : $log->user->email }}</div>
                             @else
                                 <span class="muted">{{ __('admin.readings.guest') }}</span>
                             @endif

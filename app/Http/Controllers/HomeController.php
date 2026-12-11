@@ -10,6 +10,7 @@ use App\Services\CardDrawProfileService;
 use App\Services\CreditService;
 use App\Services\FeatureAccessService;
 use App\Services\GameConfigService;
+use App\Services\ProvisionalUserService;
 use App\Support\CardPackCatalog;
 use App\Support\FeatureCatalog;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,14 @@ class HomeController extends Controller
 {
     public function __invoke(Request $request, CardDrawProfileService $drawProfile, AppSettings $settings, GameConfigService $games): View|RedirectResponse
     {
+        if ($request->boolean('draw') && ! $request->attributes->get('real_admin')) {
+            if ($request->user() === null) {
+                app(ProvisionalUserService::class)->begin($request);
+            }
+
+            return redirect()->route('home');
+        }
+
         if ($request->boolean('spread')) {
             $packs = [];
             foreach (CardPack::FIGURE_TYPES as $type) {

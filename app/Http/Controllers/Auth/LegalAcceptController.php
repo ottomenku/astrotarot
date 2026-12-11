@@ -8,6 +8,7 @@ use App\Models\Template;
 use App\Models\User;
 use App\Services\AppSettings;
 use App\Services\CreditService;
+use App\Services\ProvisionalUserService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -67,6 +68,19 @@ class LegalAcceptController extends Controller
 
         $user = User::query()->where('email', $email)->first()
             ?? User::query()->where('provider', $provider)->where('provider_id', $providerId)->first();
+
+        $provisionalId = $request->session()->get('provisional_user_id');
+        $provisional = $provisionalId ? User::query()->find($provisionalId) : $request->user();
+        if (! $provisional instanceof User || ! $provisional->isProvisional()) {
+            $provisional = null;
+        }
+
+        if (! $user && $provisional) {
+            $user = app(ProvisionalUserService::class)->claim($provisional, [
+                'name' => $name !== '' ? $name : $provisional->name,
+                'email' => $email,
+            ], false);
+        }
 
         if (! $user) {
             $user = new User([

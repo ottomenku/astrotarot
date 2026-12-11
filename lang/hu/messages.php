@@ -59,6 +59,8 @@ return [
     'legal_accept_terms_required' => 'Kérjük, olvassa el és fogadja el az ÁSZF-et.',
     'auth_modal_title' => 'Bejelentkezés / Regisztráció',
     'auth_modal_lead' => 'Jelentkezz be vagy regisztrálj hogy személyre szabhasd a programot, visszanézhesd a régebbi kérdéseid stb...',
+    'guest_prompt_auth' => 'Regisztráció/bejelentkezés',
+    'guest_prompt_skip' => 'Folytatás regisztráció nélkül',
     'password_confirm' => 'Jelszó megerősítése',
     'name' => 'Név',
     'remember' => 'Emlékezz rám',

@@ -86,6 +86,7 @@ return [
         'edit_action' => 'Szerkesztés',
         'name' => 'Név',
         'email' => 'E-mail',
+        'provisional' => 'Ideiglenes',
         'password' => 'Jelszó',
         'role' => 'Jogosultság',
         'plan_term' => 'Csomag időtartama',
@@ -629,6 +630,7 @@ return [
             'pro' => 'Pro',
             'expert' => 'Expert',
             'admin' => 'Admin',
+            'provisional' => 'Ideiglenes',
         ],
         'pages' => [
             'home' => 'Nyitóoldal',

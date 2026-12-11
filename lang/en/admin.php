@@ -86,6 +86,7 @@ return [
         'edit_action' => 'Edit',
         'name' => 'Name',
         'email' => 'Email',
+        'provisional' => 'Temporary',
         'password' => 'Password',
         'role' => 'Role',
         'plan_term' => 'Package length',
@@ -629,6 +630,7 @@ return [
             'pro' => 'Pro',
             'expert' => 'Expert',
             'admin' => 'Admin',
+            'provisional' => 'Temporary',
         ],
         'pages' => [
             'home' => 'Home',

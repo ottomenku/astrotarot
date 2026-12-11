@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\AppSettings;
 use App\Services\CreditService;
+use App\Services\ProvisionalUserService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -34,6 +36,11 @@ class LoginController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        $provisional = $request->user();
+        $provisionalId = $provisional instanceof User && $provisional->isProvisional()
+            ? $provisional->id
+            : null;
+
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
                 ->withInput($request->only('email'))
@@ -54,6 +61,12 @@ class LoginController extends Controller
         $request->session()->regenerate();
 
         $user = $request->user();
+        if ($provisionalId && $user && $user->id !== $provisionalId) {
+            $previous = User::query()->find($provisionalId);
+            if ($previous instanceof User) {
+                app(ProvisionalUserService::class)->adopt($previous, $user);
+            }
+        }
         if ($user) {
             $this->credits->grantDailyLoginBonus($user);
         }

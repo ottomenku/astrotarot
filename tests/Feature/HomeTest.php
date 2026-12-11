@@ -44,7 +44,7 @@ class HomeTest extends TestCase
             ->assertDontSee('href="'.route('blog.index').'" class="landing-login-link"', false);
     }
 
-    public function test_guest_draw_opens_the_registration_form_instead_of_the_deck(): void
+    public function test_guest_draw_starts_a_temporary_session_on_the_deck(): void
     {
         Template::factory()->create([
             'name' => 'Art Deco',
@@ -52,12 +52,22 @@ class HomeTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->get(route('home', ['draw' => 1]))
+        $this->followingRedirects()
+            ->get(route('home', ['draw' => 1]))
             ->assertOk()
-            ->assertSee(__('messages.landing_title'), false)
-            ->assertSee('data-auth-start="register"', false)
-            ->assertSee(__('messages.register'), false)
-            ->assertDontSee('data-deck-slider', false);
+            ->assertSee('data-deck-slider', false)
+            ->assertSee('data-provisional="1"', false)
+            ->assertSee('data-guest-prompt', false)
+            ->assertSee(__('messages.guest_prompt_auth'), false)
+            ->assertSee(__('messages.guest_prompt_skip'), false)
+            ->assertDontSee('data-auth-start="register"', false);
+
+        $user = \App\Models\User::query()->first();
+        $this->assertNotNull($user);
+        $this->assertSame('Vendég '.$user->id, $user->name);
+        $this->assertNotNull($user->provisional_at);
+        $this->assertSame(10, $user->credits);
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_member_can_switch_the_selected_spread(): void

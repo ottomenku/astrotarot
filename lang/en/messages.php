@@ -59,6 +59,8 @@ return [
     'legal_accept_terms_required' => 'Please read and accept the terms and conditions.',
     'auth_modal_title' => 'Log in / Sign up',
     'auth_modal_lead' => 'Log in or sign up to personalize the program, look back at your earlier questions, and more.',
+    'guest_prompt_auth' => 'Register / sign in',
+    'guest_prompt_skip' => 'Continue without registering',
     'password_confirm' => 'Confirm password',
     'name' => 'Name',
     'remember' => 'Remember me',
